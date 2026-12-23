@@ -117,10 +117,11 @@ const DIFF={
   normal   :{name:'ふつう',  en:'NORMAL',   col:'#ffd34d',life:3,bombs:3,den:1,  bs:1,  fire:1,  hp:1,  boss:1,  gap:1,   drop:.11,keep:0,mul:1, note:'残機3。撃墜されると強化が1段下がる'},
   hard     :{name:'きびしい',en:'HARD',     col:'#ff9a4d',life:2,bombs:2,den:1.35,bs:1.22,fire:1.5,hp:1.25,boss:1.3,gap:.8,drop:.09,keep:0,mul:1.6,note:'残機2。高速の弾と硬いボス。得点1.6倍'},
   nightmare:{name:'悪夢',    en:'NIGHTMARE',col:'#ff6f78',life:1,bombs:2,den:1.7,bs:1.42,fire:2.1,hp:1.45,boss:1.6,gap:.64,drop:.09,keep:0,mul:2.5,note:'残機1の一発勝負。弾幕の嵐。得点2.5倍'},
-  ai       :{name:'AIモード',en:'ADAPTIVE', col:'#d6c6ff',life:4,bombs:3,note:'AIが撃破率と被弾から腕前を判定。うまいほど敵が強くなり得点も増え、苦戦すると手加減する。判定は次回に引き継ぐ'}
+  ai       :{name:'AIモード',en:'ADAPTIVE', col:'#d6c6ff',life:4,bombs:3,note:'AIが腕前を判定。うまいほど敵が強くなり、苦戦すると手加減と得点ハンデが入る。初心者も上級者も互角に競える'}
 };
-/* AIモード：強さLは 0(はじめて)〜4(悪夢) の連続値。5段階の設定値をなめらかに混ぜて使う */
-const AI={start:1.4,rise:.02,hit:.45,shield:.2,streak:.25,pinch:.2,levels:['beginner','easy','normal','hard','nightmare']};
+/* AIモード：強さLは 0(はじめて)〜4(悪夢) の連続値で、-0.3〜5 まで外側にも広がる。5段階の設定値をなめらかに混ぜて使う */
+// handi=得点ハンデ[初心者,上級者]　curve=小さいほど高得点が伸びにくく、点差が縮まる
+const AI={start:1.4,rise:.02,hit:.45,shield:.2,streak:.25,pinch:.2,min:-.3,max:5,handi:[3,1],rescue:1,curve:28000,levels:['beginner','easy','normal','hard','nightmare']};
 const POW=[
   {id:'speed',  name:'スピード',max:4},
   {id:'missile',name:'ミサイル',max:3},
@@ -145,7 +146,8 @@ const TAU=Math.PI*2,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(
 const TOUCH=matchMedia('(pointer:coarse)').matches,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('ikasen_'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('ikasen_'+k,JSON.stringify(v))}catch(e){}}};
 const mem={};                                   // 保存できない環境でも同じ回は順位を残す
-const scoresOf=d=>mem[d]||(mem[d]=store.get('scores_'+d,[]));
+const scoreKey=d=>'scores_'+(d==='ai'?'ai2':d);         // AIモードは得点計算を変えたので記録を分ける
+const scoresOf=d=>mem[d]||(mem[d]=store.get(scoreKey(d),[]));
 let W=960,H=540,SC=1,state='title',G=null,tick=0;
 function resize(){
   const vw=innerWidth,vh=innerHeight,a=vw/vh,play=state==='play'||state==='pause';
@@ -366,25 +368,29 @@ const keys={},drag={id:null,dx:0,dy:0};let shake=0,flash=0,hitstop=0;
 function newGame(k){dkey=k;store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
   G={d,ai,score:0,life:d.life,bombs:d.bombs,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
     p:{x:130,y:H/2,tilt:0,inv:150,dead:0,cool:0,mcool:0,lv:{speed:1,missile:0,wide:0,laser:0,drone:0,shield:0},mode:'wide',sh:0,dr:[]},cur:-1,auto:0,
-    pb:[],eb:[],en:[],it:[],fx:[],tx:[],beam:null,groups:{},gid:0,nextLife:d.life>1?100000*d.mul:Infinity,over:0};
+    pb:[],eb:[],en:[],it:[],fx:[],tx:[],beam:null,groups:{},gid:0,nextLife:ai?50000:d.life>1?100000*d.mul:Infinity,over:0};
   setState('play');music('s0')}
 const rank=()=>1+G.stage*.11+G.loop*.45;
 const say=(x,y,s,c='#fff',z=20)=>G.tx.push({x,y,s,c,z,t:0});
 function boom(x,y,n,col,big=1){for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(1,6)*big;G.fx.push({k:0,x,y,vx:Math.cos(a)*v-1,vy:Math.sin(a)*v,t:0,l:rnd(16,38)*big**.5,r:rnd(5,15)*big**.6,c:pick([col,'#ffb02e','#ff5a2a'])})}
   G.fx.push({k:1,x,y,t:0,l:20*big**.5,r:46*big,c:'#fff'});if(G.fx.length>420)G.fx.splice(0,G.fx.length-420)}
-const addScore=n=>{G.score+=Math.round(n*G.d.mul/10)*10;if(G.score>=G.nextLife){G.nextLife*=2.5;G.life++;se('up');say(G.p.x,G.p.y-50,'残機アップ','#ffd34d',24)}};
+const addScore=n=>{
+  if(G.ai){G.raw=(G.raw||0)+n*aiHandi();G.score=Math.round(AI.curve*Math.log(1+G.raw/AI.curve)/10)*10}else G.score+=Math.round(n*G.d.mul/10)*10;
+  if(G.score>=G.nextLife){G.nextLife*=2.5;G.life++;se('up');say(G.p.x,G.p.y-50,'残機アップ','#ffd34d',24)}};
 
 /* ----- AIモード：腕前の判定 ----- */
-function aiMix(L){const i=Math.min(3,L|0),a=DIFF[AI.levels[i]],b=DIFF[AI.levels[i+1]],o={...DIFF.ai,keep:L<2?1:0};for(const k of['den','bs','fire','hp','boss','gap','drop','mul'])o[k]=lerp(a[k],b[k],L-i);return o}
+function aiMix(L){const i=clamp(L|0,0,3),a=DIFF[AI.levels[i]],b=DIFF[AI.levels[i+1]],o={...DIFF.ai,keep:L<2?1:0};for(const k of['den','bs','fire','hp','boss','gap','drop','mul'])o[k]=lerp(a[k],b[k],L-i);return o}
 const aiNew=()=>{const L=clamp(store.get('ai_skill',AI.start+.3)-.3,0,3.6);return{L,avg:L,top:L,said:L,kr:.65,kill:0,miss:0,hits:0,last:-9999}};
 function aiNote(k){const a=G.ai;if(!a)return;
   if(k==='kill'){a.kill++;a.kr=lerp(a.kr,1,.035)}else if(k==='miss'){a.miss++;a.kr=lerp(a.kr,0,.035)}
   else{a.hits++;a.L-=k==='shield'?AI.shield:AI.hit;if(G.t-a.last<1200)a.L-=AI.streak;if(k==='life'&&G.life<=1)a.L-=AI.pinch;a.last=G.t}}   // 続けて被弾、残り1機ではさらに手加減
 function aiTick(){const a=G.ai;if(!a)return;
   if(G.t%60===0&&(G.phase==='run'||G.phase==='boss')&&!G.p.dead&&!G.over)a.L+=AI.rise*clamp((a.kr-.35)*2,-.5,1.2);
-  a.L=clamp(a.L,0,4);a.avg=lerp(a.avg,a.L,.0006);a.top=Math.max(a.top,a.L);G.d=aiMix(a.L);
+  a.L=clamp(a.L,AI.min,AI.max);a.avg=lerp(a.avg,a.L,.0006);a.top=Math.max(a.top,a.L);G.d=aiMix(a.L);
   if(!G.over&&Math.abs(a.L-a.said)>=.6){const up=a.L>a.said;a.said=a.L;say(W/2,120,up?'AIが敵を強くした':'AIが手加減している',up?'#ff8f6b':'#8dffb0',24)}}
 const aiSave=()=>{if(G&&G.ai&&G.t>1200)store.set('ai_skill',+G.ai.avg.toFixed(2))};
+
+const aiHandi=()=>lerp(AI.handi[0],AI.handi[1],clamp((G.ai.avg-.4)/3.4,0,1));   // 直前の強さでなく平均の腕前で決める（わざと被弾しても得をしない）
 
 /* ----- パワーアップ ----- */
 const canUp=i=>{const p=G.p,o=POW[i];if(!o)return false;if(o.id==='shield')return p.sh<3;if(o.id==='wide'||o.id==='laser')return p.lv[o.id]<o.max||p.mode!==o.id;return p.lv[o.id]<o.max};
@@ -443,12 +449,12 @@ function hurt(e,n){if(e.dead||e.x>W+10)return;e.hp-=n;e.flash=3;if(e.hp<=0)kill(
 /* ----- ボス ----- */
 function startBoss(){const S=STAGES[G.stage],hp=900*G.d.boss*(1+G.stage*.55)*(1+G.loop*.5);
   G.boss={x:W+260,y:H/2,t:0,hp,max:hp,on:0,flash:0,s:[2.5,2.5,2.7,2.8,3.4][G.stage],kind:['yari','std','kou','std','std'][G.stage],pal:S.pal,att:null,at:0,ai:0,vx:0,dead:0};G.phase='boss';music('boss')}
-function hurtBoss(n){const b=G.boss;if(!b.on||b.dead)return;b.hp-=n;b.flash=2;addScore(10*n);
+function hurtBoss(n){const b=G.boss;if(!b.on||b.dead)return;b.hp-=n*(G.ai?1+clamp(1-G.ai.L,0,2)*.3:1);b.flash=2;addScore(10*n);
   if(b.hp<=0){b.dead=1;G.eb.length=0;G.beam=null;G.combo+=10;G.comboT=200;addScore(10000*(1+G.stage*.5));music('');shake=14;se('big');hitstop=16;G.en.forEach(e=>e.hp=0)}else se('hit')}
 function updBoss(){
   const b=G.boss,S=STAGES[G.stage],d=G.d,r=rank();b.t++;b.flash=Math.max(0,b.flash-1);
   if(b.dead){b.dead++;b.x+=.4;b.y+=.5;if(b.dead%7===0&&b.dead<120){boom(b.x+rnd(-90,90),b.y+rnd(-80,80),14,S.pal[0],1.3);se('boom');shake=7}
-    if(b.dead===125){boom(b.x,b.y,80,'#fff',3.2);boom(b.x,b.y,50,S.pal[0],4);flash=CALM?.2:.8;shake=22;se('big');for(let i=0;i<4;i++)drop(b.x+rnd(-60,60),b.y+rnd(-60,60));if(d.life>2)drop(b.x,b.y,'life');drop(b.x,b.y,'bomb');G.boss=null;G.phase='clear';G.pt=0}return}
+    if(b.dead===125){boom(b.x,b.y,80,'#fff',3.2);boom(b.x,b.y,50,S.pal[0],4);flash=CALM?.2:.8;shake=22;se('big');for(let i=0;i<4;i++)drop(b.x+rnd(-60,60),b.y+rnd(-60,60));if(G.ai?G.ai.L<2.5:d.life>2)drop(b.x,b.y,'life');drop(b.x,b.y,'bomb');G.boss=null;G.phase='clear';G.pt=0}return}
   const hx=W-125;
   if(!b.on){b.x+=(hx-b.x)*.035;if(b.x<hx+12)b.on=1;return}
   const ph=b.hp/b.max<.34?2:b.hp/b.max<.67?1:0;if(ph>(b.ph||0)){b.ph=ph;boom(b.x-30,b.y,26,S.pal[0],1.6);se('big');shake=10;drop(b.x-60,b.y);b.att=null;b.at=-40;G.beam=null}
@@ -478,7 +484,8 @@ function die(){const p=G.p;if(p.inv>0||p.dead||G.over)return;
   G.life--;aiNote('life');p.dead=1;G.combo=0;boom(p.x,p.y,46,'#5fd0ff',1.8);se('dead');shake=18;flash=CALM?.15:.5;hitstop=10;G.cur=-1;
   if(!G.d.keep)for(const k of['speed','missile','wide','laser','drone'])if(p.lv[k]>(k==='speed'?1:0)){p.lv[k]--;if(k==='drone')p.dr.pop()}
   if(p.mode==='laser'&&!p.lv.laser)p.mode='wide';
-  for(let i=0;i<2;i++)drop(p.x+120+i*50,clamp(p.y+rnd(-60,60),60,H-90));if(G.life<=0){G.over=1;music('')}}
+  for(let i=0;i<2;i++)drop(p.x+120+i*50,clamp(p.y+rnd(-60,60),60,H-90));if(G.life<=0&&G.ai&&G.ai.L<1&&(G.ai.res=(G.ai.res||0)+1)<=AI.rescue){G.life=1;p.sh=3;se('up');say(W/2,H*.4,'AIの救援！ 残機とシールドを補給','#8dffb0',26)}   // 苦戦中は rescue 回まで復活
+  if(G.life<=0){G.over=1;music('')}}
 function pad(){for(const q of navigator.getGamepads?.()||[])if(q){const b=i=>q.buttons[i]?.pressed,x=q.axes[0]||0,y=q.axes[1]||0;return{x:(Math.abs(x)>.2?x:0)+(b(15)?1:0)-(b(14)?1:0),y:(Math.abs(y)>.2?y:0)+(b(13)?1:0)-(b(12)?1:0),f:b(0)||b(7),p:b(2)||b(1),m:b(3)||b(5)}}return null}
 let gpP=0,gpM=0;
 function updShip(){
@@ -503,7 +510,7 @@ function step(){
   else if(G.phase==='run'){G.prog+=1/3300;if(--G.nextWave<=0&&G.prog<.97){wave();G.nextWave=rnd(78,112)*G.d.gap/Math.min(rank(),1.8)**.5}
     if(G.prog>=1&&G.en.length<2){G.phase='warn';G.pt=0;music('');se('warn')}}
   else if(G.phase==='warn'){if(G.pt===120)startBoss()}
-  else if(G.phase==='clear'){if(G.pt===20){se('clear');G.bonus=G.life*1000+G.bombs*500;addScore(G.bonus)}
+  else if(G.phase==='clear'){if(G.pt===20){se('clear');G.bonus=G.life*1000+G.bombs*500;const s0=G.score;addScore(G.bonus);G.bonusPt=G.score-s0}
     if(G.pt>270){if(++G.stage>=STAGES.length){G.stage=0;G.loop++}G.phase='intro';G.pt=0;G.prog=0;G.nextWave=60;G.scroll=0;music('s'+G.stage)}}
   if(G.boss)updBoss();
   for(const e of G.en){if(!updEnemy(e)){e.dead=1;if(e.k!=='rock')aiNote('miss')}else if(e.hp<=0&&!e.dead)kill(e)}
@@ -587,6 +594,7 @@ function hud(S){
   // 右上：難易度・ステージ
   const R=W-64/Math.max(cssScale,.6)-6;text(G.d.name,R,30,F(18),G.d.col,'right');text(`${G.loop?G.loop+1+'周目 ':''}ステージ${G.stage+1}`,R,52,F(16,700),'#fff','right');
   if(G.ai)for(let i=0;i<5;i++){const x=R-88+i*18,f=clamp(G.ai.L*1.25-i,i?0:.12,1);g.fillStyle='#12061acc';g.fillRect(x-1,60,17,9);g.fillStyle=['#6fe3c1','#a6e35a','#ffd34d','#ff9a4d','#ff6f78'][i];g.fillRect(x,61,15*f,7)}
+  if(G.ai)text('ハンデ ×'+aiHandi().toFixed(1),R,88,F(14,700),'#d6c6ff','right');
   const bw=Math.min(W*.36,400),bx=W/2-bw/2+(sm?20:0);
   if(G.boss&&G.boss.on&&!G.boss.dead){const k=Math.max(0,G.boss.hp/G.boss.max);text(S.boss,bx+bw/2,26,F(17),'#fff','center');g.fillStyle='#12061acc';g.fillRect(bx-3,33,bw+6,16);g.fillStyle=k<.34?'#ff3b2f':k<.67?'#ff9a2b':'#ffd34d';g.fillRect(bx,36,bw*k,10);g.fillStyle='#12061a';for(const q of[.34,.67])g.fillRect(bx+bw*q,36,2,10)}
   else if(G.phase==='run'){g.fillStyle='#12061a99';g.fillRect(bx,26,bw,6);g.fillStyle='#fff';g.fillRect(bx,26,bw*Math.min(1,G.prog),6);g.drawImage(SHIP,bx+bw*Math.min(1,G.prog)-20,18,40,21.6)}
@@ -601,7 +609,7 @@ function hud(S){
   const a=G.pt;
   if(G.phase==='intro'){const k=clamp(a/14,0,1)*clamp((130-a)/18,0,1);g.globalAlpha=k;g.fillStyle='#ff4a2b';g.beginPath();const y=H*.36;g.moveTo(0,y);g.lineTo(W,y-26);g.lineTo(W,y+88);g.lineTo(0,y+114);g.fill();text(`ステージ${G.stage+1}`,W/2,y+30,F(20),'#fff','center',0);text(S.name,W/2+(1-k)*60,y+76,FB(Math.min(46,W/11)),'#fff','center',0);g.globalAlpha=1}
   if(G.phase==='warn'){const y=H*.4;g.fillStyle=`rgba(190,10,20,${.18+.14*Math.sin(a*.16)})`;g.fillRect(0,0,W,H);g.fillStyle='#ffd34d';g.fillRect(0,y-20,W,104);g.fillStyle='#1c0a16';for(const yy of[y-20,y+70])for(let x=-40-(a*2%40);x<W;x+=40){g.beginPath();g.moveTo(x,yy+14);g.lineTo(x+14,yy);g.lineTo(x+34,yy);g.lineTo(x+20,yy+14);g.fill()}text('巨大イカ接近　'+S.boss,W/2,y+48,FB(Math.min(40,W/19)),'#1c0a16','center',0)}
-  if(G.phase==='clear'&&a>20){const k=clamp((a-20)/16,0,1);g.globalAlpha=k*clamp((270-a)/20,0,1);text(G.stage===4?'地球は守られた！':'ステージクリア',W/2,H*.42,FB(Math.min(60,W/11)),'#ffd34d','center',8);text(`残機とボムのボーナス  +${Math.round((G.bonus||0)*G.d.mul/10)*10}`,W/2,H*.42+42,F(22),'#fff','center');if(G.stage===4)text('だがイカはまだ来る。次の周はもっと手ごわい',W/2,H*.42+76,F(19,700),'#fff','center');g.globalAlpha=1}
+  if(G.phase==='clear'&&a>20){const k=clamp((a-20)/16,0,1);g.globalAlpha=k*clamp((270-a)/20,0,1);text(G.stage===4?'地球は守られた！':'ステージクリア',W/2,H*.42,FB(Math.min(60,W/11)),'#ffd34d','center',8);text(`残機とボムのボーナス  +${(G.bonusPt||0).toLocaleString()}`,W/2,H*.42+42,F(22),'#fff','center');if(G.stage===4)text('だがイカはまだ来る。次の周はもっと手ごわい',W/2,H*.42+76,F(19,700),'#fff','center');g.globalAlpha=1}
 }
 function titleArt(){
   const t=tick,port=H>W,cx=port?W*.5:W*.7,cy=port?H*.36:H*.47,s=port?4.6:5.2;drawBg(0,t*1.3);
@@ -616,9 +624,9 @@ function setState(s){state=s;for(const k of['title','select','pause','over'])$(k
 function cards(){$('cards').innerHTML=Object.entries(DIFF).map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${d.name}</b><i aria-label="難しさ${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${d.note}</small><em>${scoresOf(k)[0]?'最高 '+scoresOf(k)[0].toLocaleString():'記録なし'}</em></button>`).join('')}
 $('how').innerHTML=(TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],['P / Esc','一時停止と音量'],['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 function gameOver(){
-  const list=scoresOf(dkey),sc=G.score;list.push(sc);list.sort((a,b)=>b-a);list.length=Math.min(list.length,10);store.set('scores_'+dkey,list);const at=list.indexOf(sc);
+  const list=scoresOf(dkey),sc=G.score;list.push(sc);list.sort((a,b)=>b-a);list.length=Math.min(list.length,10);store.set(scoreKey(dkey),list);const at=list.indexOf(sc);
   $('ovHead').textContent=at===0?'自己ベスト更新！':'撃墜された…';$('ovScore').textContent=sc.toLocaleString();$('ovInfo').textContent=`${G.d.name}　${G.loop?G.loop+1+'周目 ':''}ステージ${G.stage+1}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ`;
-  $('ovAI').hidden=!G.ai;if(G.ai){const a=G.ai,nm=L=>DIFF[AI.levels[Math.round(L)]].name;aiSave();$('ovAI').textContent=`AIの判定：腕前は「${nm(a.avg)}」相当（最高「${nm(a.top)}」）　撃破率 ${Math.round(a.kill/Math.max(1,a.kill+a.miss)*100)}%　被弾 ${a.hits} 回`}
+  $('ovAI').hidden=!G.ai;if(G.ai){const a=G.ai,nm=L=>DIFF[AI.levels[clamp(Math.round(L),0,4)]].name;aiSave();$('ovAI').textContent=`AIの判定：腕前は「${nm(a.avg)}」相当（最高「${nm(a.top)}」）　撃破率 ${Math.round(a.kill/Math.max(1,a.kill+a.miss)*100)}%　被弾 ${a.hits} 回　得点ハンデ ×${aiHandi().toFixed(1)}`}
   $('rank').innerHTML=Array.from({length:10},(_,i)=>`<li class="${i===at?'me':''}"><span>${i+1}</span><span>${list[i]!==undefined?list[i].toLocaleString():'–'}</span></li>`).join('');se('over');setState('over')}
 function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){setState('play')}}
 function toSelect(){if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
