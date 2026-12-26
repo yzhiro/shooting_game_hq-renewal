@@ -32,16 +32,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 #title h1{margin:0;font:400 clamp(60px,min(14cqw,25cqh),156px)/1 var(--big);text-shadow:0 5px 0 #7c1424,0 12px 40px #0008}
 #title p{margin:0;text-wrap:balance;font-weight:900;font-size:clamp(17px,2.4cqw,24px);text-shadow:0 2px 8px #000a}
 @container(orientation:portrait){#title{justify-items:center;text-align:center}}
-#ver{position:absolute;right:16px;top:14px;background:#160b1ecc;padding:0 16px;border-radius:4px;font-size:15px}#ver:hover{background:#160b1e}#ver b{font-family:var(--num);color:var(--sun);margin-right:8px}
+#corner{position:absolute;right:16px;top:14px;display:flex;gap:8px}#corner button{background:#160b1ecc;padding:0 16px;border-radius:4px;font-size:15px}#corner button:hover{background:#160b1e}#title .sub{background:#160b1ecc}:root:lang(en) #title h1{font-size:clamp(28px,min(8.2cqw,20cqh),104px);white-space:nowrap}#ver b{font-family:var(--num);color:var(--sun);margin-right:8px}
 #turn{font-weight:900;background:#160b1ecc;padding:4px 12px;border-radius:4px}
 @container(max-height:460px){#title{gap:8px;padding-bottom:20px}}
 </style>
 <section class="screen" id="title">
   <h1>烏賊戦線</h1>
   <p>イカの大群が攻めてきた。守れ、みんなの地球！</p>
-  <button class="go" id="toSelect">ゲームをはじめる</button>
+  <div class="row"><button class="go" id="toSelect">ゲームをはじめる</button><button class="sub" id="toDiff" hidden>難易度を選ぶ</button></div>
   <span id="turn" hidden>スマホを横に持ってください</span>
-  <button id="ver" aria-label="変更履歴を見る"></button>
+  <div id="corner"><button id="lang"></button><button id="ver"></button></div>
 </section>
 
 <style>
@@ -131,6 +131,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.6','2026-12-26',['日本語と英語の切り替えに対応','ボスに弾が当たったときの点滅をやわらかく変更']],
   ['1.5.3','2026-12-26',['AIモード：腕前の判定が低い人ほど、カプセルを取ったときに得点を上乗せするハンデを追加']],
   ['1.5.2','2026-12-26',['AIモード：全強化ずみのカプセルは高得点になっても必ず300点以上入るように変更（長く生き残るほど有利）']],
   ['1.5.1','2026-12-26',['全強化ずみでカプセルを取ったとき、表示の得点と実際の得点が合わない不具合を修正']],
@@ -144,6 +145,32 @@ const HISTORY=[
 /* ============================================================
    設定データ（ここを変えるとバランス調整できます）
    ============================================================ */
+/* ============================================================
+   言語：本文は日本語で書き、英語はこの対訳表から引く。L('日本語') で今の言語の文字になる
+   ============================================================ */
+const PORTAL=false;   // ゲームサイト投稿用の版では true（全画面と回転をサイト側に任せ、1クリックで開始）
+const EN={
+  '烏賊戦線':'SQUID ARMADA','イカの大群が攻めてきた。守れ、みんなの地球！':'The squid armada is here. Defend our Earth!','ゲームをはじめる':'Play','難易度を選ぶ':'Choose difficulty',
+  'スマホを横に持ってください':'Turn your phone sideways','難易度を選んで出撃':'Choose your difficulty','自動で連射する':'Auto-fire','自動でパワーアップする':'Auto power-up',
+  '変更履歴':'Changelog','タイトルへ戻る':'Back to title','ひと休み':'Paused','効果音':'Sound','BGM':'Music','つづける':'Resume','難易度選択へ戻る':'Quit to difficulty select',
+  '撃墜された…':'Shot down','自己ベスト更新！':'New personal best!','もう一度出撃':'Play again','難易度を変える':'Change difficulty','強化':'Power','ボム':'Bomb','一時停止':'Pause','ゲーム画面':'Game screen',
+  'はじめて':'Beginner','やさしい':'Easy','ふつう':'Normal','きびしい':'Hard','悪夢':'Nightmare','AIモード':'AI Mode',
+  '残機7。弾はゆっくり、強化は撃墜されても残る':'7 lives. Slow bullets, and you keep power-ups when hit','残機5。弾は少なめ、強化は撃墜されても残る':'5 lives. Fewer bullets, and you keep power-ups when hit',
+  '残機3。撃墜されると強化が1段下がる':'3 lives. Each hit costs one power-up level','残機2。高速の弾と硬いボス。得点1.6倍':'2 lives. Fast bullets, tough bosses. Score x1.6','残機1の一発勝負。弾幕の嵐。得点2.5倍':'1 life. A storm of bullets. Score x2.5',
+  'AIが腕前を判定。うまいほど敵が強くなり、苦戦すると手加減と得点ハンデが入る。初心者も上級者も互角に競える':'Adapts to your skill. Play well and enemies toughen up; struggle and they ease off while you earn a score handicap',
+  'スピード':'Speed','ミサイル':'Missile','ワイド':'Wide','レーザー':'Laser','ドローン':'Drone','シールド':'Shield',
+  '地球軌道防衛線':'Earth Orbit','紅紫の星雲':'Crimson Nebula','小惑星回廊':'Asteroid Corridor','氷の環の惑星':'Ice Ring World','雷雲の巨星':'Storm Giant','難破艦隊の墓場':'Fleet Graveyard','烏賊母星':'Squid Homeworld',
+  'ヤリイカ将軍':'General Spear Squid','ホタルイカ提督':'Admiral Firefly Squid','コウイカ要塞':'Fortress Cuttlefish','ソデイカ公爵':'Duke Diamond Squid','カミナリイカ元帥':'Marshal Thunder Squid','アオリイカ大公':'Archduke Reef Squid','ダイオウイカ皇帝':'Emperor Giant Squid',
+  '残機アップ':'Extra life','AIが敵を強くした':'Enemies are getting tougher','AIが手加減している':'Enemies are easing off','ハンデ':'Handicap','全強化ずみ':'Fully powered','編隊撃破':'Formation cleared','AIの救援！ 残機とシールドを補給':'Rescue! Extra life and shield','ボム +1':'Bomb +1',
+  '最高':'Best','コンボ':'combo','記録なし':'No record yet','難しさ':'Difficulty ','Xキーで強化':'Press X to power up','巨大イカ接近　':'WARNING  ','地球は守られた！':'Earth is saved!','ステージクリア':'Stage clear','残機とボムのボーナス':'Lives and bombs bonus',
+  'なぞる':'Drag','自機を動かす（指を置いている間は連射）':'Move your ship. It fires while you touch','光っているゲージのパワーアップを使う':'Use the power-up lit on the gauge','敵の弾をすべて消して大ダメージ':'Clear every bullet and deal heavy damage',
+  '矢印 / WASD':'Arrows / WASD','自機を動かす':'Move your ship','スペース / Z':'Space / Z','撃つ（押しっぱなしで連射）':'Fire (hold for rapid fire)','光っているゲージの強化を使う':'Use the power-up lit on the gauge','メガボム。敵の弾をすべて消す':'Mega bomb. Clears every enemy bullet','一時停止と音量':'Pause and volume','Pカプセル':'P capsule','取るとゲージが1つ進む':'Moves the gauge one step',
+  '矢印で移動　X 強化　C ボム　P 一時停止':'Arrows: move   Space: fire   C: bomb   P: pause','なぞって移動　ボムで弾を消す':'Drag to move   Bomb clears bullets',
+  'ボスに弾が当たったときの点滅をやわらかく変更':'Softened the flashing when bosses are hit','日本語と英語の切り替えに対応':'Added Japanese / English language switch','AIモード：腕前の判定が低い人ほど、カプセルを取ったときに得点を上乗せするハンデを追加':'AI Mode: struggling players now earn bonus points from capsules','AIモード：全強化ずみのカプセルは高得点になっても必ず300点以上入るように変更（長く生き残るほど有利）':'AI Mode: capsules at full power always give at least 300 points','全強化ずみでカプセルを取ったとき、表示の得点と実際の得点が合わない不具合を修正':'Fixed the capsule score shown at full power not matching the points earned','タイトル画面にバージョンと変更履歴を追加':'Added the version number and changelog to the title screen','最後のボス「ダイオウイカ皇帝」を強化':'Made the final boss, Emperor Giant Squid, tougher','全7ステージに増加。新しいボス2体、敵2種、曲2曲を追加':'Now 7 stages, with 2 new bosses, 2 new enemies and 2 new tracks','全クリアして周回が上がるたびに敵が強くなるように変更':'Enemies grow stronger each time you clear all stages','ボスを全体的に少し弱く調整':'Made bosses slightly easier overall','スマホは常に横長で表示':'Phones always display in landscape','AIモードに得点ハンデと救援を追加し、腕前による点差を縮小':'AI Mode: added score handicap and rescue to narrow the skill gap','腕前に合わせて強さが変わる「AIモード」を追加':'Added AI Mode, which adapts to your skill','全面リニューアル。難易度5段階、パワーアップ6種、メガボム、5ステージ、オリジナルBGM':'Complete remake: 5 difficulties, 6 power-ups, mega bomb, 5 stages and original music'
+};
+let lang='ja';
+const L=x=>lang==='en'?(EN[x]??x):x,JA=()=>lang==='ja';
+const stageText=(stage,loop)=>JA()?`${loop?loop+1+'周目 ':''}ステージ${stage+1}`:`${loop?'Loop '+(loop+1)+', ':''}Stage ${stage+1}`;
 const DIFF={
   beginner :{name:'はじめて',en:'BEGINNER', col:'#6fe3c1',life:7,bombs:4,den:.45,bs:.62,fire:.35,hp:.65,boss:.5, gap:1.45,drop:.20,keep:1,mul:.5,note:'残機7。弾はゆっくり、強化は撃墜されても残る'},
   easy     :{name:'やさしい',en:'EASY',     col:'#a6e35a',life:5,bombs:3,den:.65,bs:.8, fire:.6, hp:.8, boss:.72,gap:1.2, drop:.15,keep:1,mul:.8,note:'残機5。弾は少なめ、強化は撃墜されても残る'},
@@ -196,7 +223,7 @@ const scoresOf=d=>mem[d]||(mem[d]=store.get(scoreKey(d),[]));
 let rot=false;   // 縦持ちのスマホでは画面ごと90度回し、常に横長で表示する
 let W=960,H=540,SC=1,state='title',G=null,tick=0;
 function resize(){
-  rot=TOUCH&&innerHeight>innerWidth;
+  rot=TOUCH&&!PORTAL&&innerHeight>innerWidth;
   const vw=rot?innerHeight:innerWidth,vh=rot?innerWidth:innerHeight,a=vw/vh,play=state==='play'||state==='pause',R=$('root').style;
   R.width=vw+'px';R.height=vh+'px';R.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:'none';$('turn').hidden=!rot;
   if(a>=1.185){H=540;W=clamp(540*a,640,1240)}
@@ -211,7 +238,7 @@ function resize(){
 let cssScale=1;addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
 /* 対応端末（主にAndroid）では全画面＋横向きロック。使えない端末は上の回転表示でカバー */
 let fullAt=-9999;
-async function lockLandscape(){if(!TOUCH)return;fullAt=performance.now();const e=document.documentElement;try{if(!document.fullscreenElement)await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(_){}try{await screen.orientation.lock('landscape')}catch(_){}resize()}
+async function lockLandscape(){if(!TOUCH||PORTAL)return;fullAt=performance.now();const e=document.documentElement;try{if(!document.fullscreenElement)await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(_){}try{await screen.orientation.lock('landscape')}catch(_){}resize()}
 
 /* ============================================================
    サウンド：BGMも効果音もその場で合成（音源ファイル不要）
@@ -387,13 +414,14 @@ function squidBody(pal,kind,res){
 }
 function drawSquid(x,y,s,rot,pal,kind,t,{flash=0,flip=0,len=26,boss=0}={}){
   g.save();g.translate(x,y);g.rotate(rot);g.scale(flip?-s:s,s);g.lineCap='round';
+  const soft=boss&&flash;if(boss)flash=0;      // ボスの被弾表現は、強い点滅を避けて薄く光らせるだけ
   const n=boss?8:6,seg=boss?13:5;
   for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){
     const k=i/(n-1)*2-1,L=len*(boss?(i%3===1?1.5:1):(i===1||i===4?1.35:1));let px=24,py=k*7,a=k*(boss?1.05:.5);
     for(let j=1;j<=seg;j++){const f=j/seg,w=(boss?9:4.6)*(1-f*.82);a+=Math.sin(t*(boss?.045:.2)+i*1.7-f*4)*(boss?.17:.2)-(boss?k*.1:k*.12);const nx=px+Math.cos(a)*L/seg,ny=py+Math.sin(a)*L/seg;
       g.strokeStyle=flash?'#fff':pass?(i%2?pal[1]:pal[0]):pal[2];g.lineWidth=pass?w-1.6*(boss?.9:1):w+1;if(g.lineWidth>0){g.beginPath();g.moveTo(px,py);g.lineTo(nx,ny);g.stroke()}
       if(boss&&pass&&j%2&&j<seg-2){g.fillStyle=flash?'#fff':pal[2];g.beginPath();g.arc(nx,ny,w*.24,0,TAU);g.fill()}px=nx;py=ny}}
-  const b=squidBody(pal,kind,boss?6:3);g.drawImage(flash?b.w:b.n,-50,-40,90,80);g.restore();
+  const b=squidBody(pal,kind,boss?6:3);g.drawImage(flash?b.w:b.n,-50,-40,90,80);if(soft){g.globalAlpha=.3;g.drawImage(b.w,-50,-40,90,80);g.globalAlpha=1}g.restore();
 }
 function drawTako(e,t){const p=PAL[e.red?'red':'tako'];g.save();g.translate(e.x,e.y);g.rotate(t*.025);g.lineCap='round';
   for(let i=0;i<8;i++){const a=i/8*TAU;for(const[c,w]of[[p[2],9],[e.flash?'#fff':p[1],6]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(Math.cos(a)*14,Math.sin(a)*14);g.quadraticCurveTo(Math.cos(a+.2)*30,Math.sin(a+.2)*30,Math.cos(a+.75+Math.sin(t*.1+i)*.15)*37,Math.sin(a+.75)*37);g.stroke()}}
@@ -432,7 +460,7 @@ const ICON={
   shield:c=>{c.beginPath();c.arc(0,0,9,0,TAU);c.stroke();c.beginPath();c.arc(0,0,4,0,TAU);c.fill()}};
 
 /* ============================================================ ゲーム本体 */
-let autoFire=store.get('autoFire',TOUCH),autoPow=store.get('autoPow',true),dkey=store.get('diff','normal');if(!DIFF[dkey])dkey='normal';
+let autoFire=store.get('autoFire',TOUCH||PORTAL),autoPow=store.get('autoPow',true),dkey=store.get('diff','normal');if(!DIFF[dkey])dkey='normal';
 const keys={},drag={id:null,dx:0,dy:0};let shake=0,flash=0,hitstop=0;
 function newGame(k){lockLandscape();dkey=k;store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
   G={d,ai,score:0,life:d.life,bombs:d.bombs,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
@@ -445,7 +473,7 @@ function boom(x,y,n,col,big=1){for(let i=0;i<n;i++){const a=rnd(TAU),v=rnd(1,6)*
   G.fx.push({k:1,x,y,t:0,l:20*big**.5,r:46*big,c:'#fff'});if(G.fx.length>420)G.fx.splice(0,G.fx.length-420)}
 const addScore=n=>{
   if(G.ai){G.raw=(G.raw||0)+n*aiHandi();G.score=Math.round(AI.curve*Math.log(1+G.raw/AI.curve)/10)*10+(G.flat||0)}else G.score+=Math.round(n*G.d.mul/10)*10;
-  if(G.score>=G.nextLife){G.nextLife*=2.5;G.life++;se('up');say(G.p.x,G.p.y-50,'残機アップ','#ffd34d',24)}};
+  if(G.score>=G.nextLife){G.nextLife*=2.5;G.life++;se('up');say(G.p.x,G.p.y-50,L('残機アップ'),'#ffd34d',24)}};
 
 /* ----- AIモード：腕前の判定 ----- */
 function aiMix(L){const i=clamp(L|0,0,3),a=DIFF[AI.levels[i]],b=DIFF[AI.levels[i+1]],o={...DIFF.ai,keep:L<2?1:0};for(const k of['den','bs','fire','hp','boss','gap','drop','mul'])o[k]=lerp(a[k],b[k],L-i);return o}
@@ -456,7 +484,7 @@ function aiNote(k){const a=G.ai;if(!a)return;
 function aiTick(){const a=G.ai;if(!a)return;
   if(G.t%60===0&&(G.phase==='run'||G.phase==='boss')&&!G.p.dead&&!G.over)a.L+=AI.rise*clamp((a.kr-.35)*2,-.5,1.2);
   a.L=clamp(a.L,AI.min,AI.max);a.avg=lerp(a.avg,a.L,.0006);a.top=Math.max(a.top,a.L);G.d=withLoop(aiMix(a.L),G.loop);
-  if(!G.over&&Math.abs(a.L-a.said)>=.6){const up=a.L>a.said;a.said=a.L;say(W/2,120,up?'AIが敵を強くした':'AIが手加減している',up?'#ff8f6b':'#8dffb0',24)}}
+  if(!G.over&&Math.abs(a.L-a.said)>=.6){const up=a.L>a.said;a.said=a.L;say(W/2,120,L(up?'AIが敵を強くした':'AIが手加減している'),up?'#ff8f6b':'#8dffb0',24)}}
 const aiSave=()=>{if(G&&G.ai&&G.t>1200)store.set('ai_skill',+G.ai.avg.toFixed(2))};
 
 const aiHandi=()=>lerp(AI.handi[0],AI.handi[1],clamp((G.ai.avg-.4)/3.4,0,1));   // 直前の強さでなく平均の腕前で決める（わざと被弾しても得をしない）
@@ -464,13 +492,13 @@ const aiHandi=()=>lerp(AI.handi[0],AI.handi[1],clamp((G.ai.avg-.4)/3.4,0,1));   
 /* ----- パワーアップ ----- */
 const canUp=i=>{const p=G.p,o=POW[i];if(!o)return false;if(o.id==='shield')return p.sh<3;if(o.id==='wide'||o.id==='laser')return p.lv[o.id]<o.max||p.mode!==o.id;return p.lv[o.id]<o.max};
 function applyPow(i){const p=G.p,o=POW[i];if(o.id==='shield')p.sh=3;else{if(o.id==='wide'||o.id==='laser')p.mode=o.id;if(p.lv[o.id]<o.max)p.lv[o.id]++;if(o.id==='drone')p.dr.push({x:p.x,y:p.y})}
-  G.cur=-1;se('pow');say(p.x+20,p.y-44,o.name+(o.max>1?' Lv'+p.lv[o.id]:''),'#ffd34d',24);G.fx.push({k:1,x:p.x,y:p.y,t:0,l:26,r:80,c:'#ffd34d'})}
+  G.cur=-1;se('pow');say(p.x+20,p.y-44,L(o.name)+(o.max>1?' Lv'+p.lv[o.id]:''),'#ffd34d',24);G.fx.push({k:1,x:p.x,y:p.y,t:0,l:26,r:80,c:'#ffd34d'})}
 function capHandi(){   // AIモード：腕前の判定が低い人ほど、カプセルに得点を上乗せ（1プレイの回数に上限あり）
   if(!G.ai||(G.capN||0)>=AI.capMax)return;const n=Math.round(AI.capBonus*clamp((2-G.ai.avg)/1.5,0,1)/10)*10;if(n<=0)return;
-  G.capN=(G.capN||0)+1;G.flat=(G.flat||0)+n;addScore(0);say(G.p.x,G.p.y-74,'ハンデ +'+n.toLocaleString(),'#d6c6ff',19)}
+  G.capN=(G.capN||0)+1;G.flat=(G.flat||0)+n;addScore(0);say(G.p.x,G.p.y-74,L('ハンデ')+' +'+n.toLocaleString(),'#d6c6ff',19)}
 function getCap(){capHandi();const s0=G.score;G.cur=(G.cur+1)%POW.length;addScore(300);se('cap');
   if(autoPow){let id;for(let n=0;n<AUTO_ORDER.length;n++){const q=AUTO_ORDER[(G.auto+n)%AUTO_ORDER.length],i=POW.findIndex(o=>o.id===q);if(q==='shield'?G.p.sh<3:G.p.lv[q]<POW[i].max){id=i;G.autoN=G.auto+n;break}}
-    if(id===undefined)id=G.p.sh<3?5:-1;if(id===-1){G.cur=-1;addScore(2000);if(G.ai&&G.score-s0<AI.capsule){G.flat=(G.flat||0)+AI.capsule-(G.score-s0);addScore(0)}const up=G.score-s0;say(G.p.x,G.p.y-44,'全強化ずみ'+(up?' +'+up.toLocaleString():''),'#ffd34d')}else if(G.cur===id||G.cur>id){applyPow(id);G.auto=(G.autoN||0)+1}}}
+    if(id===undefined)id=G.p.sh<3?5:-1;if(id===-1){G.cur=-1;addScore(2000);if(G.ai&&G.score-s0<AI.capsule){G.flat=(G.flat||0)+AI.capsule-(G.score-s0);addScore(0)}const up=G.score-s0;say(G.p.x,G.p.y-44,L('全強化ずみ')+(up?' +'+up.toLocaleString():''),'#ffd34d')}else if(G.cur===id||G.cur>id){applyPow(id);G.auto=(G.autoN||0)+1}}}
 function usePow(){if(state!=='play'||!G||G.p.dead||G.cur<0)return;if(canUp(G.cur))applyPow(G.cur);else se('hit')}
 function useBomb(){if(state!=='play'||!G||G.p.dead||G.bombs<=0||G.bombT>0||G.over)return;G.bombs--;G.bombT=50;G.p.inv=Math.max(G.p.inv,110);se('bomb');flash=CALM?.25:.85;shake=16;
   G.eb.forEach(b=>G.fx.push({k:0,x:b.x,y:b.y,vx:0,vy:0,t:0,l:20,r:12,c:'#ffd34d'}));G.eb.length=0;G.beam=null;G.bolts=[];
@@ -522,7 +550,7 @@ function updEnemy(e){
 function drop(x,y,k='cap'){G.it.push({x,y,k,t:0,vx:-1.1,vy:rnd(-1,1)})}
 function kill(e){e.dead=1;G.kills++;aiNote('kill');G.combo++;G.comboT=130;G.maxCombo=Math.max(G.maxCombo,G.combo);const v=PT[e.k]+20*Math.min(G.combo-1,60);addScore(v);
   boom(e.x,e.y,e.r>24?20:9,PAL[e.k]?PAL[e.k][0]:'#c98a4c',e.r>24?1.4:.9);se('boom');if(e.r>24)shake=Math.max(shake,5);G.prog+=.0035;
-  if(e.red)drop(e.x,e.y);else if(e.g&&--G.groups[e.g]===0){if(rnd()<.7)drop(e.x,e.y);say(e.x,e.y-20,'編隊撃破','#ffd34d',18);addScore(500)}else if(rnd()<G.d.drop*(e.r>24?2:.2))drop(e.x,e.y);else if(rnd()<.006)drop(e.x,e.y,'bomb')}
+  if(e.red)drop(e.x,e.y);else if(e.g&&--G.groups[e.g]===0){if(rnd()<.7)drop(e.x,e.y);say(e.x,e.y-20,L('編隊撃破'),'#ffd34d',18);addScore(500)}else if(rnd()<G.d.drop*(e.r>24?2:.2))drop(e.x,e.y);else if(rnd()<.006)drop(e.x,e.y,'bomb')}
 function hurt(e,n){if(e.dead||e.x>W+10)return;e.hp-=n;e.flash=3;if(e.hp<=0)kill(e);else se('hit')}
 
 /* ----- ボス ----- */
@@ -571,7 +599,7 @@ function die(){const p=G.p;if(p.inv>0||p.dead||G.over)return;
   G.life--;aiNote('life');p.dead=1;G.combo=0;boom(p.x,p.y,46,'#5fd0ff',1.8);se('dead');shake=18;flash=CALM?.15:.5;hitstop=10;G.cur=-1;
   if(!G.d.keep)for(const k of['speed','missile','wide','laser','drone'])if(p.lv[k]>(k==='speed'?1:0)){p.lv[k]--;if(k==='drone')p.dr.pop()}
   if(p.mode==='laser'&&!p.lv.laser)p.mode='wide';
-  for(let i=0;i<2;i++)drop(p.x+120+i*50,clamp(p.y+rnd(-60,60),60,H-90));if(G.life<=0&&G.ai&&G.ai.L<1&&(G.ai.res=(G.ai.res||0)+1)<=AI.rescue){G.life=1;p.sh=3;se('up');say(W/2,H*.4,'AIの救援！ 残機とシールドを補給','#8dffb0',26)}   // 苦戦中は rescue 回まで復活
+  for(let i=0;i<2;i++)drop(p.x+120+i*50,clamp(p.y+rnd(-60,60),60,H-90));if(G.life<=0&&G.ai&&G.ai.L<1&&(G.ai.res=(G.ai.res||0)+1)<=AI.rescue){G.life=1;p.sh=3;se('up');say(W/2,H*.4,L('AIの救援！ 残機とシールドを補給'),'#8dffb0',26)}   // 苦戦中は rescue 回まで復活
   if(G.life<=0){G.over=1;music('')}}
 function pad(){for(const q of navigator.getGamepads?.()||[])if(q){const b=i=>q.buttons[i]?.pressed,x=q.axes[0]||0,y=q.axes[1]||0;return{x:(Math.abs(x)>.2?x:0)+(b(15)?1:0)-(b(14)?1:0),y:(Math.abs(y)>.2?y:0)+(b(13)?1:0)-(b(12)?1:0),f:b(0)||b(7),p:b(2)||b(1),m:b(3)||b(5)}}return null}
 let gpP=0,gpM=0;
@@ -617,14 +645,14 @@ function step(){
     const B=G.boss;if(B&&B.on&&!B.dead&&(B.x-10-p.x)**2/2+(B.y-p.y)**2<(16*B.s+8)**2)die();if(G.beam&&G.beam.w>12&&p.x<G.beam.x&&Math.abs(p.y-G.beam.y)<G.beam.w*.8+4)die()}
   // アイテム
   for(const i of G.it){i.t++;const dx=p.x-i.x,dy=p.y-i.y,D=Math.hypot(dx,dy);if(!p.dead&&(D<130||G.phase==='clear')){i.x+=dx/D*7;i.y+=dy/D*7}else{i.x+=i.vx;i.y=clamp(i.y+i.vy*.6,40,H-90)}
-    if(!p.dead&&D<34){i.dead=1;if(i.k==='cap')getCap();else if(i.k==='bomb'){G.bombs=Math.min(9,G.bombs+1);se('up');say(p.x,p.y-44,'ボム +1','#8fc2ff',22)}else{G.life++;se('up');say(p.x,p.y-44,'残機アップ','#8dffb0',24)}}if(i.x<-30)i.dead=1}
+    if(!p.dead&&D<34){i.dead=1;if(i.k==='cap')getCap();else if(i.k==='bomb'){G.bombs=Math.min(9,G.bombs+1);se('up');say(p.x,p.y-44,L('ボム +1'),'#8fc2ff',22)}else{G.life++;se('up');say(p.x,p.y-44,L('残機アップ'),'#8dffb0',24)}}if(i.x<-30)i.dead=1}
   for(const k of['en','pb','eb','it'])G[k]=G[k].filter(o=>!o.dead);
   for(const f of G.fx){f.t++;if(f.k===0){f.x+=f.vx;f.y+=f.vy;f.vx*=.94;f.vy*=.94}}G.fx=G.fx.filter(f=>f.t<f.l);for(const t of G.tx){t.t++;t.y-=.6}G.tx=G.tx.filter(t=>t.t<70);
   if(G.over&&++G.over>130)gameOver();
 }
 /* ============================================================ 描画 */
 const F=(z,w=800)=>`${w} ${z}px Oxanium,"Zen Kaku Gothic New",sans-serif`,FB=z=>`400 ${z}px "Dela Gothic One","Hiragino Sans",sans-serif`;
-function text(s,x,y,font,col='#fff',al='left',o=4){g.font=font;g.textAlign=al;g.lineJoin='round';if(o){g.strokeStyle='#12061acc';g.lineWidth=o;g.strokeText(s,x,y)}g.fillStyle=col;g.fillText(s,x,y)}
+function text(s,x,y,font,col='#fff',al='left',o=4){g.font=font;g.textAlign=al;g.lineJoin='round';if(o){g.strokeStyle='#12061acc';g.lineWidth=o;g.strokeText(s,x,y,W-24)}g.fillStyle=col;g.fillText(s,x,y,W-24)}
 function render(){
   g.setTransform(SC,0,0,SC,0,0);
   if(!G||state==='title'||state==='select'||state==='log'){titleArt();return}
@@ -643,7 +671,7 @@ function render(){
   if(G.boss)drawBoss(G.boss);drawBolts();
   // アイテム
   for(const i of G.it){const c={cap:'#ff5a2a',bomb:'#3f7bff',life:'#27c46b'}[i.k];g.globalCompositeOperation='lighter';drawGlow(i.x,i.y,30+Math.sin(i.t*.2)*5,c,.8);g.globalCompositeOperation='source-over';
-    g.save();g.translate(i.x,i.y);g.rotate(Math.sin(i.t*.07)*.25);g.fillStyle='#fff';g.strokeStyle='#2a0d1a';g.lineWidth=2.5;g.beginPath();g.roundRect(-17,-11,34,22,11);g.fill();g.stroke();g.fillStyle=c;g.beginPath();g.roundRect(-13,-7.5,26,15,7.5);g.fill();g.fillStyle='#fff';g.font=F(12);g.textAlign='center';g.fillText({cap:'P',bomb:'B',life:'1UP'}[i.k],0,4.5);g.restore()}
+    g.save();g.translate(i.x,i.y);g.rotate(Math.sin(i.t*.07)*.25);g.fillStyle='#fff';g.strokeStyle='#2a0d1a';g.lineWidth=2.5;g.beginPath();g.roundRect(-17,-11,34,22,11);g.fill();g.stroke();g.fillStyle=c;g.beginPath();g.roundRect(-13,-7.5,26,15,7.5);g.fill();g.fillStyle='#fff';g.font=F(14);g.textAlign='center';g.fillText({cap:'P',bomb:'B',life:'+1'}[i.k],0,4.5);g.restore()}
   // 自弾
   g.globalCompositeOperation='lighter';
   for(const b of G.pb){if(b.k==='s'){if(b.vy){g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));g.drawImage(PB,-24,-6,40,12);g.restore()}else g.drawImage(PB,b.x-28,b.y-6,44,12)}
@@ -676,29 +704,29 @@ function drawBoss(b){
 }
 function hud(S){
   const p=G.p,sm=W<760;
-  text(G.score.toLocaleString(),18,36,F(30));text('最高 '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
+  text(G.score.toLocaleString(),18,36,F(30));text(L('最高')+' '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
   // 残機・ボム
   const n=Math.min(G.life,8);for(let i=0;i<n;i++)g.drawImage(SHIP,14+i*30,66,36,19.5);for(let i=0;i<G.bombs;i++){g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(27+i*21,101,7,0,TAU);g.fill();g.stroke()}
-  if(G.combo>2)text(G.combo+' コンボ',18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');
+  if(G.combo>2)text(G.combo+' '+L('コンボ'),18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');
   // 右上：難易度・ステージ
-  const R=W-64/Math.max(cssScale,.6)-6;text(G.d.name,R,30,F(18),G.d.col,'right');text(`${G.loop?G.loop+1+'周目 ':''}ステージ${G.stage+1} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
+  const R=W-64/Math.max(cssScale,.6)-6;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
   if(G.ai)for(let i=0;i<5;i++){const x=R-88+i*18,f=clamp(G.ai.L*1.25-i,i?0:.12,1);g.fillStyle='#12061acc';g.fillRect(x-1,60,17,9);g.fillStyle=['#6fe3c1','#a6e35a','#ffd34d','#ff9a4d','#ff6f78'][i];g.fillRect(x,61,15*f,7)}
-  if(G.ai)text('ハンデ ×'+aiHandi().toFixed(1),R,88,F(14,700),'#d6c6ff','right');
+  if(G.ai)text(L('ハンデ')+' ×'+aiHandi().toFixed(1),R,88,F(14,700),'#d6c6ff','right');
   const bw=Math.min(W*.36,400),bx=W/2-bw/2+(sm?20:0);
-  if(G.boss&&G.boss.on&&!G.boss.dead){const k=Math.max(0,G.boss.hp/G.boss.max);text(S.boss,bx+bw/2,26,F(17),'#fff','center');g.fillStyle='#12061acc';g.fillRect(bx-3,33,bw+6,16);g.fillStyle=k<.34?'#ff3b2f':k<.67?'#ff9a2b':'#ffd34d';g.fillRect(bx,36,bw*k,10);g.fillStyle='#12061a';for(const q of[.34,.67])g.fillRect(bx+bw*q,36,2,10)}
+  if(G.boss&&G.boss.on&&!G.boss.dead){const k=Math.max(0,G.boss.hp/G.boss.max);text(L(S.boss),bx+bw/2,26,F(17),'#fff','center');g.fillStyle='#12061acc';g.fillRect(bx-3,33,bw+6,16);g.fillStyle=k<.34?'#ff3b2f':k<.67?'#ff9a2b':'#ffd34d';g.fillRect(bx,36,bw*k,10);g.fillStyle='#12061a';for(const q of[.34,.67])g.fillRect(bx+bw*q,36,2,10)}
   else if(G.phase==='run'){g.fillStyle='#12061a99';g.fillRect(bx,26,bw,6);g.fillStyle='#fff';g.fillRect(bx,26,bw*Math.min(1,G.prog),6);g.drawImage(SHIP,bx+bw*Math.min(1,G.prog)-20,18,40,21.6)}
   // パワーアップゲージ
   const cw=Math.min(112,(W-24)/6),gx=(W-cw*6)/2,gy=H-42;
   POW.forEach((o,i)=>{const x=gx+i*cw,on=G.cur===i,lv=o.id==='shield'?p.sh:p.lv[o.id],act=(o.id==='wide'||o.id==='laser')?p.mode===o.id&&lv:lv,ok=canUp(i);
     g.fillStyle=on?(G.t%16<8&&ok?'#ffd34d':'#ff4a2b'):act?'#1c3f78e6':'#1a0b24d0';g.beginPath();g.roundRect(x+2,gy,cw-4,36,4);g.fill();
     const c=on?(G.t%16<8&&ok?'#2a0d12':'#fff'):act?'#fff':'#ffffff99';g.save();g.translate(x+20,gy+18);g.fillStyle=g.strokeStyle=c;g.lineWidth=2.6;g.lineCap='round';g.scale(.85,.85);ICON[o.id](g);g.restore();
-    text(o.name,x+36,gy+17,F(14,700),c,'left',0);const mx=o.id==='shield'?3:o.max,b0=o.id==='speed'?0:0;for(let j=0;j<mx;j++){g.fillStyle=c;g.globalAlpha=j<lv?1:.25;g.fillRect(x+36+j*13+b0,gy+23,10,5);g.globalAlpha=1}});
-  if(G.cur>=0&&!autoPow&&canUp(G.cur)&&!TOUCH)text('Xキーで強化',gx+cw*(G.cur+.5),gy-8,F(16),'#ffd34d','center');
+    text(L(o.name),x+36,gy+17,F(14,700),c,'left',0);const mx=o.id==='shield'?3:o.max,b0=o.id==='speed'?0:0;for(let j=0;j<mx;j++){g.fillStyle=c;g.globalAlpha=j<lv?1:.25;g.fillRect(x+36+j*13+b0,gy+23,10,5);g.globalAlpha=1}});
+  if(G.cur>=0&&!autoPow&&canUp(G.cur)&&!TOUCH)text(L('Xキーで強化'),gx+cw*(G.cur+.5),gy-8,F(16),'#ffd34d','center');
   // 告知
   const a=G.pt;
-  if(G.phase==='intro'){const k=clamp(a/14,0,1)*clamp((130-a)/18,0,1);g.globalAlpha=k;g.fillStyle='#ff4a2b';g.beginPath();const y=H*.36;g.moveTo(0,y);g.lineTo(W,y-26);g.lineTo(W,y+88);g.lineTo(0,y+114);g.fill();text(G.loop?`${G.loop+1}周目　ステージ${G.stage+1}　敵が強くなっている`:`ステージ${G.stage+1}`,W/2,y+30,F(20),'#fff','center',0);text(S.name,W/2+(1-k)*60,y+76,FB(Math.min(46,W/11)),'#fff','center',0);g.globalAlpha=1}
-  if(G.phase==='warn'){const y=H*.4;g.fillStyle=`rgba(190,10,20,${.18+.14*Math.sin(a*.16)})`;g.fillRect(0,0,W,H);g.fillStyle='#ffd34d';g.fillRect(0,y-20,W,104);g.fillStyle='#1c0a16';for(const yy of[y-20,y+70])for(let x=-40-(a*2%40);x<W;x+=40){g.beginPath();g.moveTo(x,yy+14);g.lineTo(x+14,yy);g.lineTo(x+34,yy);g.lineTo(x+20,yy+14);g.fill()}text('巨大イカ接近　'+S.boss,W/2,y+48,FB(Math.min(40,W/19)),'#1c0a16','center',0)}
-  if(G.phase==='clear'&&a>20){const k=clamp((a-20)/16,0,1);g.globalAlpha=k*clamp((270-a)/20,0,1);text(G.stage===STAGES.length-1?'地球は守られた！':'ステージクリア',W/2,H*.42,FB(Math.min(60,W/11)),'#ffd34d','center',8);text(`残機とボムのボーナス  +${(G.bonusPt||0).toLocaleString()}`,W/2,H*.42+42,F(22),'#fff','center');if(G.stage===STAGES.length-1)text(`だがイカはまだ来る。${G.loop+2}周目は敵がさらに強くなる`,W/2,H*.42+76,F(19,700),'#fff','center');g.globalAlpha=1}
+  if(G.phase==='intro'){const k=clamp(a/14,0,1)*clamp((130-a)/18,0,1);g.globalAlpha=k;g.fillStyle='#ff4a2b';g.beginPath();const y=H*.36;g.moveTo(0,y);g.lineTo(W,y-26);g.lineTo(W,y+88);g.lineTo(0,y+114);g.fill();text(stageText(G.stage,G.loop)+(G.loop?(JA()?'　敵が強くなっている':': enemies are stronger'):''),W/2,y+30,F(20),'#fff','center',0);text(L(S.name),W/2+(1-k)*60,y+76,FB(Math.min(46,W/11)),'#fff','center',0);if(PORTAL&&!G.stage&&!G.loop)text(L(TOUCH?'なぞって移動　ボムで弾を消す':'矢印で移動　X 強化　C ボム　P 一時停止'),W/2,y+150,F(20,700),'#fff','center');g.globalAlpha=1}
+  if(G.phase==='warn'){const y=H*.4;g.fillStyle=`rgba(190,10,20,${.18+.14*Math.sin(a*.16)})`;g.fillRect(0,0,W,H);g.fillStyle='#ffd34d';g.fillRect(0,y-20,W,104);g.fillStyle='#1c0a16';for(const yy of[y-20,y+70])for(let x=-40-(a*2%40);x<W;x+=40){g.beginPath();g.moveTo(x,yy+14);g.lineTo(x+14,yy);g.lineTo(x+34,yy);g.lineTo(x+20,yy+14);g.fill()}text(L('巨大イカ接近　')+L(S.boss),W/2,y+48,FB(Math.min(40,W/19)),'#1c0a16','center',0)}
+  if(G.phase==='clear'&&a>20){const k=clamp((a-20)/16,0,1);g.globalAlpha=k*clamp((270-a)/20,0,1);text(L(G.stage===STAGES.length-1?'地球は守られた！':'ステージクリア'),W/2,H*.42,FB(Math.min(60,W/11)),'#ffd34d','center',8);text(`${L('残機とボムのボーナス')}  +${(G.bonusPt||0).toLocaleString()}`,W/2,H*.42+42,F(22),'#fff','center');if(G.stage===STAGES.length-1)text(JA()?`だがイカはまだ来る。${G.loop+2}周目は敵がさらに強くなる`:`But the squid return. Loop ${G.loop+2} will be tougher`,W/2,H*.42+76,F(19,700),'#fff','center');g.globalAlpha=1}
 }
 function titleArt(){
   const t=tick,port=H>W,cx=port?W*.5:W*.7,cy=port?H*.36:H*.47,s=port?4.6:5.2;drawBg(0,t*1.3);
@@ -710,19 +738,26 @@ function titleArt(){
 }
 /* ============================================================ 画面の切り替え・入力 */
 function setState(s){state=s;for(const k of['title','log','select','pause','over'])$(k).hidden=s!==k;const pl=s==='play';$('bPause').hidden=!pl;$('pad').hidden=!(pl&&TOUCH);$('bPow').hidden=autoPow;drag.id=null;for(const k in keys)keys[k]=0;resize();if(s==='select')cards();const f={title:'toSelect',log:'logBack',pause:'resume',over:'again'}[s];if(f&&!TOUCH)$(f).focus({preventScroll:true});else if(s==='select'&&!TOUCH)document.querySelector(`[data-d=${dkey}]`)?.focus({preventScroll:true});else document.activeElement?.blur?.()}
-function cards(){$('cards').innerHTML=Object.entries(DIFF).map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${d.name}</b><i aria-label="難しさ${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${d.note}</small><em>${scoresOf(k)[0]?'最高 '+scoresOf(k)[0].toLocaleString():'記録なし'}</em></button>`).join('')}
-$('how').innerHTML=(TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],['P / Esc','一時停止と音量'],['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+function cards(){$('cards').innerHTML=Object.entries(DIFF).map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${L(d.name)}</b><i aria-label="${L('難しさ')}${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${L(d.note)}</small><em>${scoresOf(k)[0]?L('最高')+' '+scoresOf(k)[0].toLocaleString():L('記録なし')}</em></button>`).join('')}
+const howTo=()=>$('how').innerHTML=(TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],[PORTAL?'P':'P / Esc','一時停止と音量'],['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${L(a)}</dt><dd>${L(b)}</dd></div>`).join('');
 function gameOver(){
   const list=scoresOf(dkey),sc=G.score;list.push(sc);list.sort((a,b)=>b-a);list.length=Math.min(list.length,10);store.set(scoreKey(dkey),list);const at=list.indexOf(sc);
-  $('ovHead').textContent=at===0?'自己ベスト更新！':'撃墜された…';$('ovScore').textContent=sc.toLocaleString();$('ovInfo').textContent=`${G.d.name}　${G.loop?G.loop+1+'周目 ':''}ステージ${G.stage+1}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ`;
-  $('ovAI').hidden=!G.ai;if(G.ai){const a=G.ai,nm=L=>DIFF[AI.levels[clamp(Math.round(L),0,4)]].name;aiSave();$('ovAI').textContent=`AIの判定：腕前は「${nm(a.avg)}」相当（最高「${nm(a.top)}」）　撃破率 ${Math.round(a.kill/Math.max(1,a.kill+a.miss)*100)}%　被弾 ${a.hits} 回　得点ハンデ ×${aiHandi().toFixed(1)}`}
+  $('ovHead').textContent=L(at===0?'自己ベスト更新！':'撃墜された…');$('ovScore').textContent=sc.toLocaleString();$('ovInfo').textContent=JA()?`${G.d.name}　${stageText(G.stage,G.loop)}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ`:`${L(G.d.name)} · ${stageText(G.stage,G.loop)} · ${G.kills} kills · Max combo ${G.maxCombo}`;
+  $('ovAI').hidden=!G.ai;if(G.ai){const a=G.ai,nm=v=>L(DIFF[AI.levels[clamp(Math.round(v),0,4)]].name),kr=Math.round(a.kill/Math.max(1,a.kill+a.miss)*100),hd=aiHandi().toFixed(1);aiSave();$('ovAI').textContent=JA()?`AIの判定：腕前は「${nm(a.avg)}」相当（最高「${nm(a.top)}」）　撃破率 ${kr}%　被弾 ${a.hits} 回　得点ハンデ ×${hd}`:`AI rating: ${nm(a.avg)} (peak ${nm(a.top)}) · ${kr}% of enemies destroyed · Hit ${a.hits} times · Handicap ×${hd}`}
   $('rank').innerHTML=Array.from({length:10},(_,i)=>`<li class="${i===at?'me':''}"><span>${i+1}</span><span>${list[i]!==undefined?list[i].toLocaleString():'–'}</span></li>`).join('');se('over');setState('over')}
 function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){setState('play')}}
 function toSelect(){if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
-$('ver').innerHTML=`<b>Ver ${HISTORY[0][0]}</b>変更履歴`;
-$('logList').innerHTML=HISTORY.map(([v,d,a])=>`<article><div><h3>Ver ${v}</h3><time datetime="${d}">${d.replace(/-/g,'/')}</time></div><ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+/* 言語の切り替え：HTMLの日本語を覚えておき、選んだ言語に置き換える */
+const fixed=[];{const w=document.createTreeWalker($('root'),NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,k=n.data.trim();if(k in EN)fixed.push([n,k])}}
+const LABEL=[['bPause','一時停止'],['cv','ゲーム画面']];
+function setLang(l,save){lang=l;if(save)store.set('lang',l);document.documentElement.lang=l;document.title=L('烏賊戦線');for(const[n,k]of fixed)n.data=L(k);for(const[id,k]of LABEL)$(id).setAttribute('aria-label',L(k));
+  $('lang').textContent=JA()?'English':'日本語';$('lang').lang=JA()?'en':'ja';$('ver').innerHTML=`<b>Ver ${HISTORY[0][0]}</b>${L('変更履歴')}`;howTo();cards();
+  $('logList').innerHTML=HISTORY.map(([v,d,a])=>`<article><div><h3>Ver ${v}</h3><time datetime="${d}">${d.replace(/-/g,'/')}</time></div><ul>${a.map(x=>`<li>${L(x)}</li>`).join('')}</ul></article>`).join('')}
+{const q=store.get('lang',null);setLang(q==='ja'||q==='en'?q:/^ja/i.test(navigator.language||'')?'ja':'en')}   // 初回は端末の言語。日本語以外は英語
+$('lang').onclick=e=>{e.stopPropagation();setLang(JA()?'en':'ja',1)};
 $('ver').onclick=e=>{e.stopPropagation();setState('log');$('log').scrollTop=0};$('logBack').onclick=()=>setState('title');
-$('title').onclick=toSelect;$('toSel2').onclick=$('quit').onclick=toSelect;$('resume').onclick=()=>pause(0);$('bPause').onclick=()=>pause(1);$('again').onclick=()=>newGame(dkey);
+$('title').onclick=toSelect;
+if(PORTAL){$('toDiff').hidden=false;$('toDiff').onclick=e=>{e.stopPropagation();toSelect()};$('title').onclick=null;$('toSelect').onclick=()=>{audioOn();se('sel');newGame(store.get('diff','ai'))}}$('toSel2').onclick=$('quit').onclick=toSelect;$('resume').onclick=()=>pause(0);$('bPause').onclick=()=>pause(1);$('again').onclick=()=>newGame(dkey);
 $('cards').onclick=e=>{const b=e.target.closest('.card');if(b){audioOn();se('sel');newGame(b.dataset.d)}};
 $('autoFire').checked=autoFire;$('autoPow').checked=autoPow;$('autoFire').onchange=e=>store.set('autoFire',autoFire=e.target.checked);$('autoPow').onchange=e=>store.set('autoPow',autoPow=e.target.checked);
 $('volB').value=volB;$('volS').value=volS;$('volB').oninput=e=>{volB=+e.target.value;store.set('volB',volB);setVol()};$('volS').oninput=e=>{volS=+e.target.value;store.set('volS',volS);setVol()};
