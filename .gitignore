@@ -1,0 +1,10 @@
+# 環境変数・秘密の値
+.env
+.env.*
+!.env.example
+
+# Supabase CLI の作業ファイル
+supabase/.branches
+supabase/.temp
+
+node_modules/
