@@ -4,18 +4,24 @@
 <meta charset="UTF-8">
 <title>烏賊戦線</title>
 <meta name="claude:search" content="イカの大群から地球を守る横スクロールシューティングゲーム。難易度5段階と腕前に合わせて強さが変わるAIモード、6種類のパワーアップ、メガボム、7つのステージと巨大イカのボス、オリジナルBGM付き。キーボード、ゲームパッド、タッチで遊べる。Side-scrolling space shooter (shmup) against giant squid.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160b1e">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="烏賊戦線">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Oxanium:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
 :root{--ink:#fff6ea;--hot:#ff4a2b;--sun:#ffd34d;--deep:#160b1e;--jp:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;--big:"Dela Gothic One","Hiragino Sans",sans-serif;--num:Oxanium,"Zen Kaku Gothic New",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--deep);color:var(--ink);font:500 16px/1.55 var(--jp);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#root{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;container-type:size;transform-origin:0 0}
+#root{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;container-type:size;transform-origin:0 0;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+#root.rot{--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}   /* 画面を回しているときは上下の切り欠きが左右に来る */
+#safe{position:absolute;visibility:hidden;width:0;height:0;box-sizing:content-box;padding:0 var(--sr) 0 var(--sl)}
 canvas{position:absolute;display:block}
 button{font:700 16px/1.2 var(--jp);color:inherit;cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 [hidden]{display:none!important}
-.screen{position:absolute;inset:0;overflow-y:auto;touch-action:manipulation;display:grid;padding:20px clamp(16px,4cqw,56px)}
+.screen{position:absolute;inset:0;overflow-y:auto;touch-action:manipulation;display:grid;padding:20px max(clamp(16px,4cqw,56px),calc(var(--sr) + 10px)) 20px max(clamp(16px,4cqw,56px),calc(var(--sl) + 10px))}
 .go{background:var(--hot);color:#fff;font:400 20px/1 var(--big);padding:17px 34px;border-radius:4px;transition:transform .15s,background .15s}
 .go:hover{background:#ff6a4a;transform:translateX(4px)}
 .sub{background:#fff2;padding:12px 20px;border-radius:4px}.sub:hover{background:#fff3}
@@ -25,14 +31,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 </head>
 <body>
 <div id="root">
-<canvas id="cv" aria-label="ゲーム画面"></canvas>
+<canvas id="cv" aria-label="ゲーム画面"></canvas><i id="safe"></i>
 
 <style>
 #title{align-content:end;justify-items:start;gap:14px;padding-bottom:clamp(24px,7cqh,72px)}
 #title h1{margin:0;font:400 clamp(60px,min(14cqw,25cqh),156px)/1 var(--big);text-shadow:0 5px 0 #7c1424,0 12px 40px #0008}
 #title p{margin:0;text-wrap:balance;font-weight:900;font-size:clamp(17px,2.4cqw,24px);text-shadow:0 2px 8px #000a}
 @container(orientation:portrait){#title{justify-items:center;text-align:center}}
-#corner{position:absolute;right:16px;top:14px;display:flex;gap:8px}#corner button{background:#160b1ecc;padding:0 16px;border-radius:4px;font-size:15px}#corner button:hover{background:#160b1e}#title .sub{background:#160b1ecc}:root:lang(en) #title h1{font-size:clamp(28px,min(8.2cqw,20cqh),104px);white-space:nowrap}#ver b{font-family:var(--num);color:var(--sun);margin-right:8px}
+#corner{position:absolute;right:calc(16px + var(--sr));top:14px;display:flex;gap:8px}#corner button{background:#160b1ecc;padding:0 16px;border-radius:4px;font-size:15px}#corner button:hover{background:#160b1e}#title .sub{background:#160b1ecc}:root:lang(en) #title h1{font-size:clamp(28px,min(8.2cqw,20cqh),104px);white-space:nowrap}#ver b{font-family:var(--num);color:var(--sun);margin-right:8px}
 #turn{font-weight:900;background:#160b1ecc;padding:4px 12px;border-radius:4px}
 @container(max-height:460px){#title{gap:8px;padding-bottom:20px}}
 </style>
@@ -41,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
   <p>イカの大群が攻めてきた。守れ、みんなの地球！</p>
   <div class="row"><button class="go" id="toSelect">ゲームをはじめる</button><button class="sub" id="toDiff" hidden>難易度を選ぶ</button></div>
   <span id="turn" hidden>スマホを横に持ってください</span>
-  <div id="corner"><button id="wOpen1">世界ランキング</button><button id="lang"></button><button id="ver"></button></div>
+  <div id="corner"><button id="full" hidden>全画面</button><button id="wOpen1">世界ランキング</button><button id="lang"></button><button id="ver"></button></div>
 </section>
 
 <style>
@@ -94,6 +100,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 @container(max-height:460px){#over{gap:5px}#net{padding:6px 12px;gap:3px}#netMsg{font-size:15px}}
 @container(max-height:460px) and (min-width:560px){#selHead{margin-block:-6px}#net{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:14px;width:min(100%,700px)}#netForm{flex-wrap:nowrap}#wName{width:10.5em}#net small{flex-basis:100%}}
 </style>
+<style>
+#guide{align-content:safe center;justify-items:center;gap:14px;background:rgba(18,7,24,.92)}
+#guide h2{margin:0;font:400 clamp(22px,4cqw,34px)/1.1 var(--big)}
+#guide ol{margin:0;padding-left:1.4em;display:grid;gap:8px;font-weight:700;font-size:17px;width:min(100%,560px)}#guide li::marker{color:var(--sun);font-weight:900}
+#guide p{margin:0;font-size:14px;width:min(100%,560px);color:#e6d8dc}
+</style>
+<section class="screen" id="guide" hidden><h2>全画面で遊ぶには</h2><ol id="gSteps"></ol><p id="gNote"></p><button class="go" id="gBack">わかった</button></section>
 <style>
 #log{align-content:start;justify-items:center;background:rgba(18,7,24,.9)}
 #log>div{width:min(100%,760px)}
@@ -167,9 +180,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 
 <style>
 #pad button{position:absolute;border-radius:50%;width:84px;height:84px;font-size:14px;color:#fff;touch-action:none;border:3px solid #fff9}
-#bPow{right:calc(16px + env(safe-area-inset-right));bottom:112px;background:#d9341ccc}
-#bBomb{right:calc(104px + env(safe-area-inset-right));bottom:44px;background:#2457d6cc}
-#bPause{position:absolute;right:10px;top:8px;width:46px;height:46px;border-radius:50%;background:#0006;display:grid;place-items:center}
+#bPow{right:calc(16px + var(--sr));bottom:112px;background:#d9341ccc}
+#bBomb{right:calc(104px + var(--sr));bottom:44px;background:#2457d6cc}
+#bPause{position:absolute;right:calc(10px + var(--sr));top:8px;width:46px;height:46px;border-radius:50%;background:#0006;display:grid;place-items:center}
 #bPause::before{content:"";width:14px;height:16px;border:solid #fff;border-width:0 5px}
 </style>
 <div id="pad" hidden><button id="bPow">強化</button><button id="bBomb">ボム</button></div>
@@ -182,6 +195,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.8','2026-12-27',['スマホ：最初のタップで全画面になるように変更。全画面ボタンと、ホーム画面から全画面で遊ぶ方法の案内を追加','スマホ：画面の端まで表示されるように変更']],
   ['1.7','2026-12-27',['難易度別の世界ランキングTOP100を追加。自分の順位も確認できます']],
   ['1.6','2026-12-26',['日本語と英語の切り替えに対応','ボスに弾が当たったときの点滅をやわらかく変更']],
   ['1.5.3','2026-12-26',['AIモード：腕前の判定が低い人ほど、カプセルを取ったときに得点を上乗せするハンデを追加']],
@@ -202,6 +216,8 @@ const HISTORY=[
    ============================================================ */
 const PORTAL=false;   // ゲームサイト投稿用の版では true（全画面と回転をサイト側に任せ、1クリックで開始）
 const EN={
+  '全画面':'Full screen','全画面で遊ぶには':'How to play full screen','わかった':'Got it',
+  'スマホ：最初のタップで全画面になるように変更。全画面ボタンと、ホーム画面から全画面で遊ぶ方法の案内を追加':'Phones: goes full screen on your first tap. Added a full screen button and a guide to playing from the home screen','スマホ：画面の端まで表示されるように変更':'Phones: the picture now reaches the edges of the screen',
   '世界ランキング':'World Ranking','もどる':'Back','ランキングに登録':'Submit score','登録中…':'Submitting…','名前（10文字まで）':'Name (max 10)','あなた':'YOU','あなたの順位':'Your rank','読み込み中…':'Loading…','もう一度試す':'Try again',
   '名前は全員に公開されます。本名は入れないでください':'Your name is shown to everyone. Please do not use your real name','名前を入れてください':'Please enter a name','順位を調べています…':'Checking your rank…',
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
@@ -307,7 +323,8 @@ function resize(){
   rot=TOUCH&&!PORTAL&&innerHeight>innerWidth;
   const vw=rot?innerHeight:innerWidth,vh=rot?innerWidth:innerHeight,a=vw/vh,play=state==='play'||state==='pause',R=$('root').style;
   R.width=vw+'px';R.height=vh+'px';R.transform=rot?`translateX(${innerWidth}px) rotate(90deg)`:'none';$('turn').hidden=!rot;
-  if(a>=1.185){H=540;W=clamp(540*a,640,1240)}
+  $('root').classList.toggle('rot',rot);
+  if(a>=1.185){H=540;W=clamp(540*a,640,TOUCH?1420:1240)}   // スマホはアドレスバーが出ていると横長になるので広めに許す
   else{W=640;H=play?Math.min(640/a,740):640/a}
   const s=Math.min(vw/W,vh/H),dpr=Math.min(devicePixelRatio||1,2);
   SC=Math.min(s*dpr,2.4);
@@ -315,11 +332,16 @@ function resize(){
   cv.style.width=W*s+'px';cv.style.height=H*s+'px';
   cv.style.left=(vw-W*s)/2+'px';cv.style.top=(vh-H*s)/2+'px';
   cssScale=s;
+  const e=getComputedStyle($('safe')),gap=(vw-W*s)/2;IL=Math.max(0,parseFloat(e.paddingLeft)-gap)/s;IR=Math.max(0,parseFloat(e.paddingRight)-gap)/s;
 }
+let IL=0,IR=0;   // 切り欠きを避けるため、得点などの表示を内側へ寄せる量
 let cssScale=1;addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
 /* 対応端末（主にAndroid）では全画面＋横向きロック。使えない端末は上の回転表示でカバー */
 let fullAt=-9999;
-async function lockLandscape(){if(!TOUCH||PORTAL)return;fullAt=performance.now();const e=document.documentElement;try{if(!document.fullscreenElement)await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(_){}try{await screen.orientation.lock('landscape')}catch(_){}resize()}
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement||navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches);
+async function lockLandscape(){if(!TOUCH||PORTAL)return;fullAt=performance.now();const e=document.documentElement;try{if(!isFull())await(e.requestFullscreen||e.webkitRequestFullscreen).call(e,{navigationUI:'hide'})}catch(_){}try{await screen.orientation.lock('landscape')}catch(_){}fullAt=performance.now();resize();fullBtn()}
+const fullBtn=()=>{$('full').hidden=!TOUCH||PORTAL||isFull()};
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,()=>{fullBtn();resize()});
 
 /* ============================================================
    サウンド：BGMも効果音もその場で合成（音源ファイル不要）
@@ -736,7 +758,7 @@ const F=(z,w=800)=>`${w} ${z}px Oxanium,"Zen Kaku Gothic New",sans-serif`,FB=z=>
 function text(s,x,y,font,col='#fff',al='left',o=4){g.font=font;g.textAlign=al;g.lineJoin='round';if(o){g.strokeStyle='#12061acc';g.lineWidth=o;g.strokeText(s,x,y,W-24)}g.fillStyle=col;g.fillText(s,x,y,W-24)}
 function render(){
   g.setTransform(SC,0,0,SC,0,0);
-  if(!G||state==='title'||state==='select'||state==='log'||state==='world'){titleArt();return}
+  if(!G||state==='title'||state==='select'||state==='log'||state==='guide'||state==='world'){titleArt();return}
   if(shake>0){shake*=.88;if(shake<.4)shake=0;if(!CALM)g.translate(rnd(-shake,shake),rnd(-shake,shake))}
   const p=G.p,S=STAGES[G.stage];drawBg(G.stage,G.scroll,G.phase==='clear'?3:1);
   for(const e of G.en){
@@ -784,13 +806,13 @@ function drawBoss(b){
     else if(m.w>0){const w=m.w;for(const[k,c]of[[1.25,'#ff2d5a66'],[1,'#ff5a2a'],[.7,'#ffc65c'],[.38,'#fff']]){g.fillStyle=c;g.fillRect(0,m.y-w*k+Math.sin(m.t)*1.5,m.x,w*2*k)}drawGlow(m.x,m.y,w*2.6,'#ffb02e')}}
 }
 function hud(S){
-  const p=G.p,sm=W<760;
+  const p=G.p,sm=W<760;g.save();g.translate(IL,0);
   text(G.score.toLocaleString(),18,36,F(30));text(L('最高')+' '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
   // 残機・ボム
   const n=Math.min(G.life,8);for(let i=0;i<n;i++)g.drawImage(SHIP,14+i*30,66,36,19.5);for(let i=0;i<G.bombs;i++){g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(27+i*21,101,7,0,TAU);g.fill();g.stroke()}
-  if(G.combo>2)text(G.combo+' '+L('コンボ'),18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');
+  if(G.combo>2)text(G.combo+' '+L('コンボ'),18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');g.restore();
   // 右上：難易度・ステージ
-  const R=W-64/Math.max(cssScale,.6)-6;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
+  const R=W-64/Math.max(cssScale,.6)-6-IR;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
   if(G.ai)for(let i=0;i<5;i++){const x=R-88+i*18,f=clamp(G.ai.L*1.25-i,i?0:.12,1);g.fillStyle='#12061acc';g.fillRect(x-1,60,17,9);g.fillStyle=['#6fe3c1','#a6e35a','#ffd34d','#ff9a4d','#ff6f78'][i];g.fillRect(x,61,15*f,7)}
   if(G.ai)text(L('ハンデ')+' ×'+aiHandi().toFixed(1),R,88,F(14,700),'#d6c6ff','right');
   const bw=Math.min(W*.36,400),bx=W/2-bw/2+(sm?20:0);
@@ -818,7 +840,7 @@ function titleArt(){
   g.save();g.translate(x,y);g.scale(1.75,1.75);drawShip(0,0,Math.cos(t*.027)*3,t);g.restore();
 }
 /* ============================================================ 画面の切り替え・入力 */
-function setState(s){state=s;for(const k of['title','log','world','select','pause','over'])$(k).hidden=s!==k;const pl=s==='play';$('bPause').hidden=!pl;$('pad').hidden=!(pl&&TOUCH);$('bPow').hidden=autoPow;drag.id=null;for(const k in keys)keys[k]=0;resize();if(s==='select')cards();const f={title:'toSelect',log:'logBack',world:'wBack',pause:'resume',over:'again'}[s];if(f&&!TOUCH)$(f).focus({preventScroll:true});else if(s==='select'&&!TOUCH)document.querySelector(`[data-d=${dkey}]`)?.focus({preventScroll:true});else document.activeElement?.blur?.()}
+function setState(s){state=s;for(const k of['title','log','guide','world','select','pause','over'])$(k).hidden=s!==k;const pl=s==='play';$('bPause').hidden=!pl;$('pad').hidden=!(pl&&TOUCH);$('bPow').hidden=autoPow;drag.id=null;for(const k in keys)keys[k]=0;resize();if(s==='select')cards();const f={title:'toSelect',log:'logBack',guide:'gBack',world:'wBack',pause:'resume',over:'again'}[s];if(f&&!TOUCH)$(f).focus({preventScroll:true});else if(s==='select'&&!TOUCH)document.querySelector(`[data-d=${dkey}]`)?.focus({preventScroll:true});else document.activeElement?.blur?.()}
 function cards(){$('cards').innerHTML=Object.entries(DIFF).map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${L(d.name)}</b><i aria-label="${L('難しさ')}${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${L(d.note)}</small><em>${scoresOf(k)[0]?L('最高')+' '+scoresOf(k)[0].toLocaleString():L('記録なし')}</em></button>`).join('')}
 const howTo=()=>$('how').innerHTML=(TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],[PORTAL?'P':'P / Esc','一時停止と音量'],['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${L(a)}</dt><dd>${L(b)}</dd></div>`).join('');
 function gameOver(){
@@ -828,6 +850,16 @@ function gameOver(){
   $('rank').innerHTML=Array.from({length:10},(_,i)=>`<li class="${i===at?'me':''}"><span>${i+1}</span><span>${list[i]!==undefined?list[i].toLocaleString():'–'}</span></li>`).join('');se('over');netOpen(dkey,sc);setState('over')}
 
 /* ----- 世界ランキング ----- */
+/* ----- 全画面：使えないブラウザ（iPhoneなど）では、ホーム画面から開く方法を案内する ----- */
+function openGuide(){
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+  const T=JA()?(ios?['Safariでこのページを開く','共有ボタン（四角から上向きの矢印）を押す','「ホーム画面に追加」を選び、「追加」を押す','ホーム画面にできたアイコンから遊ぶ']:['ChromeやSafariなど、いつものブラウザでこのページを開く','メニューから「ホーム画面に追加」を選ぶ','ホーム画面にできたアイコンから遊ぶ'])
+    :(ios?['Open this page in Safari','Tap the Share button (a square with an up arrow)','Choose “Add to Home Screen”, then tap Add','Play from the new icon on your home screen']:['Open this page in your usual browser, such as Chrome','Choose “Add to Home screen” from the menu','Play from the new icon on your home screen']);
+  $('gSteps').innerHTML=T.map(x=>`<li>${x}</li>`).join('');
+  $('gNote').textContent=JA()?'このブラウザでは、ボタンだけで全画面にできません。ホーム画面から開くと、自己ベストやランキングの順位が別の人として扱われることがあります。':'This browser cannot go full screen from a button. When opened from the home screen, your best scores and ranking may be counted separately.';
+  setState('guide')}
+$('full').onclick=async e=>{e.stopPropagation();await lockLandscape();if(!isFull())openGuide()};$('gBack').onclick=()=>setState('title');
+
 let run=null;                                   // 直前のプレイ。id が同じ登録は1回だけ数えられる
 const placeText=(r,n)=>JA()?`世界 <b>${r.toLocaleString()}</b> 位 / ${n.toLocaleString()} 人`:`World rank <b>${r.toLocaleString()}</b> of ${n.toLocaleString()}`;
 async function netOpen(d,score){
@@ -872,7 +904,7 @@ $('wTabs').onclick=e=>{const b=e.target.closest('button');if(b){se('sel');showWo
 $('wBack').onclick=closeWorld;
 for(const i of[1,2,3]){$('wOpen'+i).hidden=PORTAL;$('wOpen'+i).onclick=e=>{e.stopPropagation();openWorld(dkey)}}
 function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){setState('play')}}
-function toSelect(){if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
+function toSelect(){lockLandscape();if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
 /* 言語の切り替え：HTMLの日本語を覚えておき、選んだ言語に置き換える */
 const fixed=[];{const w=document.createTreeWalker($('root'),NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,k=n.data.trim();if(k in EN)fixed.push([n,k])}}
 const LABEL=[['bPause','一時停止'],['cv','ゲーム画面']];
@@ -883,14 +915,14 @@ function setLang(l,save){lang=l;if(save)store.set('lang',l);document.documentEle
 $('lang').onclick=e=>{e.stopPropagation();setLang(JA()?'en':'ja',1)};
 $('ver').onclick=e=>{e.stopPropagation();setState('log');$('log').scrollTop=0};$('logBack').onclick=()=>setState('title');
 $('title').onclick=toSelect;
-if(PORTAL){$('toDiff').hidden=false;$('toDiff').onclick=e=>{e.stopPropagation();toSelect()};$('title').onclick=null;$('toSelect').onclick=()=>{audioOn();se('sel');newGame(store.get('diff','ai'))}}$('toSel2').onclick=$('quit').onclick=toSelect;$('resume').onclick=()=>pause(0);$('bPause').onclick=()=>pause(1);$('again').onclick=()=>newGame(dkey);
+if(PORTAL){$('toDiff').hidden=false;$('toDiff').onclick=e=>{e.stopPropagation();toSelect()};$('title').onclick=null;$('toSelect').onclick=()=>{audioOn();se('sel');newGame(store.get('diff','ai'))}}$('toSel2').onclick=$('quit').onclick=toSelect;$('resume').onclick=()=>{lockLandscape();pause(0)};$('bPause').onclick=()=>pause(1);$('again').onclick=()=>newGame(dkey);
 $('cards').onclick=e=>{const b=e.target.closest('.card');if(b){audioOn();se('sel');newGame(b.dataset.d)}};
 $('autoFire').checked=autoFire;$('autoPow').checked=autoPow;$('autoFire').onchange=e=>store.set('autoFire',autoFire=e.target.checked);$('autoPow').onchange=e=>store.set('autoPow',autoPow=e.target.checked);
 $('volB').value=volB;$('volS').value=volS;$('volB').oninput=e=>{volB=+e.target.value;store.set('volB',volB);setVol()};$('volS').oninput=e=>{volS=+e.target.value;store.set('volS',volS);setVol()};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
   if(state==='play'){if(/^(Arrow|Space)/.test(c))e.preventDefault();if(e.repeat)return;keys[c]=1;if(c==='KeyX'||c.startsWith('Shift')||c==='KeyK')usePow();if(c==='KeyC'||c==='KeyB'||c==='KeyL')useBomb();if(c==='KeyP'||c==='Escape')pause(1);audioOn()}
   else if(e.repeat)return;else if(state==='pause'&&(c==='KeyP'||c==='Escape'))pause(0);
-  else if(state==='log'){if(c==='Escape')setState('title')}
+  else if(state==='log'||state==='guide'){if(c==='Escape')setState('title')}
   else if(state==='world'){if(c==='Escape')closeWorld();else if(/^Arrow(Left|Right)$/.test(c)&&e.target.closest?.('#wTabs')){const a=Object.keys(DIFF);showWorld(a[(a.indexOf(worldD)+(c==='ArrowRight'?1:a.length-1))%a.length]);$('wTabs').querySelector('[aria-selected=true]').focus()}}
   else if(state==='title'&&!/^(Tab|Shift|Enter|Space)/.test(c))toSelect();
   else if(state==='select'){const a=[...document.querySelectorAll('.card')],i=a.indexOf(document.activeElement);if(/^Arrow(Right|Down)/.test(c)){e.preventDefault();a[(i+1)%a.length].focus()}else if(/^Arrow(Left|Up)/.test(c)){e.preventDefault();a[(i+a.length-1)%a.length].focus()}else if(/^(Digit|Numpad)[1-6]$/.test(c))a[c.slice(-1)-1].click()}});
@@ -904,7 +936,7 @@ root.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(1);ac?.suspend()}else ac?.resume()});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(performance.now()-fullAt>1500)pause(1)});
 let last=0,acc=0;
 function frame(n){requestAnimationFrame(frame);let dt=Math.min(n-last,100);last=n;acc+=dt;let c=0;while(acc>=16.6&&c++<4){acc-=16.667;tick++;if(state==='play')step()}if(c>4)acc=0;if(c)render()}
-setState('title');requestAnimationFrame(frame);online();   // 接続の準備は裏で行い、ゲームの開始は待たせない
+fullBtn();setState('title');requestAnimationFrame(frame);online();   // 接続の準備は裏で行い、ゲームの開始は待たせない
 </script>
 </body>
 </html>
