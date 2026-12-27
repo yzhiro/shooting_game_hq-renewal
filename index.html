@@ -126,7 +126,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 #world{background:rgba(18,7,24,.94);grid-template-rows:auto minmax(0,1fr);justify-items:center;gap:10px;overflow:hidden;padding-block:14px}
 #world>*{width:min(100%,820px)}
 #wTop{display:grid;gap:10px}
-#wHead{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#wHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px}
+#wJump{display:flex;gap:5px;margin-left:auto}#wJump button{padding:0 9px;border-radius:4px;background:#fff1;font:700 15px/1 var(--num)}#wJump button:hover{background:#fff3}
 #wHead h2{margin:0;font:400 clamp(20px,3.6cqw,34px)/1.1 var(--big)}#wHead h2 span{color:var(--sun);font-family:var(--num);font-weight:800}
 #wTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 #wTabs button{--c:#fff;padding:0 4px;border-radius:4px;background:#fff1;border-bottom:4px solid var(--c);font-size:clamp(12px,1.9cqw,16px)}
@@ -138,6 +139,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 #wBody{overflow-y:auto;overscroll-behavior:contain;touch-action:manipulation;scrollbar-color:#fff6 transparent}
 #wList{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
 #wList li{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto 6em;gap:12px;align-items:center;min-height:42px;padding:4px 14px;border-radius:4px;font-weight:700}
+#wList li:not(.top){content-visibility:auto;contain-intrinsic-size:auto 42px}
 #wList li:nth-child(even){background:#ffffff0d}
 #wList .r{font:800 18px/1 var(--num);text-align:right;color:#d9c8d2}
 #wList .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -148,12 +150,14 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 #wList li.me{background:var(--sun);color:#2a0d12}#wList li.me :is(.r,.s,time){color:#2a0d12}
 #wList .you{font-size:12px;font-weight:900;background:#2a0d12;color:var(--sun);padding:2px 7px;border-radius:3px;margin-left:8px}
 #wState{margin:0;padding:28px 0;text-align:center;font-weight:700}#wState button{margin-left:12px}
+@container(max-width:760px){#wHead{gap:6px 10px}#wHead h2{font-size:20px}#wJump{gap:4px}#wJump button{padding:0 5px;font-size:14px}#wBack{padding-inline:14px}}
+@container(max-width:560px){#wJump{order:3;width:100%}#wJump button{flex:1}}
 @container(max-width:600px){#wTabs{grid-template-columns:repeat(3,minmax(0,1fr))}#wList li{grid-template-columns:2.6em minmax(0,1fr) auto;padding-inline:8px}#wList time{display:none}}
 @container(max-height:460px){#world{gap:6px;padding-block:8px}#wTop{gap:6px}#wMe{min-height:44px;padding-block:4px}#wMe b{font-size:21px}#wList li{min-height:34px}#wList .top{min-height:42px;margin-bottom:2px}}
 </style>
 <section class="screen" id="world" hidden>
   <div id="wTop">
-    <div id="wHead"><h2><i id="wTitle" style="font-style:normal">世界ランキング</i> <span>TOP100</span></h2><button class="sub" id="wBack">もどる</button></div>
+    <div id="wHead"><h2><i id="wTitle" style="font-style:normal">世界ランキング</i> <span>TOP500</span></h2><div id="wJump" role="group"></div><button class="sub" id="wBack">もどる</button></div>
     <div id="wTabs" role="tablist"></div>
     <button id="wMe" disabled></button>
   </div>
@@ -195,6 +199,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.9','2026-12-27',['世界ランキングをTOP100からTOP500に拡大。100位ごとに移動できるボタンを追加']],
   ['1.8','2026-12-27',['スマホ：最初のタップで全画面になるように変更。全画面ボタンと、ホーム画面から全画面で遊ぶ方法の案内を追加','スマホ：画面の端まで表示されるように変更']],
   ['1.7','2026-12-27',['難易度別の世界ランキングTOP100を追加。自分の順位も確認できます']],
   ['1.6','2026-12-26',['日本語と英語の切り替えに対応','ボスに弾が当たったときの点滅をやわらかく変更']],
@@ -221,6 +226,7 @@ const EN={
   '世界ランキング':'World Ranking','もどる':'Back','ランキングに登録':'Submit score','登録中…':'Submitting…','名前（10文字まで）':'Name (max 10)','あなた':'YOU','あなたの順位':'Your rank','読み込み中…':'Loading…','もう一度試す':'Try again',
   '名前は全員に公開されます。本名は入れないでください':'Your name is shown to everyone. Please do not use your real name','名前を入れてください':'Please enter a name','順位を調べています…':'Checking your rank…',
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
+  '世界ランキングをTOP100からTOP500に拡大。100位ごとに移動できるボタンを追加':'World Ranking now shows the top 500, up from 100, with buttons to jump every 100 places','順位へ移動':'Jump to rank',
   '難易度別の世界ランキングTOP100を追加。自分の順位も確認できます':'Added a World Ranking top 100 for each difficulty, with your own rank',
   '烏賊戦線':'SQUID ARMADA','イカの大群が攻めてきた。守れ、みんなの地球！':'The squid armada is here. Defend our Earth!','ゲームをはじめる':'Play','難易度を選ぶ':'Choose difficulty',
   'スマホを横に持ってください':'Turn your phone sideways','難易度を選んで出撃':'Choose your difficulty','自動で連射する':'Auto-fire','自動でパワーアップする':'Auto power-up',
@@ -885,7 +891,7 @@ const closeWorld=()=>setState(worldFrom);
 async function showWorld(d){
   const id=++worldQ;worldD=d;
   $('wTabs').innerHTML=Object.entries(DIFF).map(([k,v])=>`<button role="tab" data-d="${k}" aria-selected="${k===d}" tabindex="${k===d?0:-1}" style="--c:${v.col}">${L(v.name)}</button>`).join('');
-  $('wList').replaceChildren();$('wBody').scrollTop=0;$('wMe').disabled=true;$('wMe').className='none';$('wMe').textContent=$('wState').textContent=L('読み込み中…');$('wState').hidden=false;
+  $('wList').replaceChildren();$('wJump').replaceChildren();$('wBody').scrollTop=0;$('wMe').disabled=true;$('wMe').className='none';$('wMe').textContent=$('wState').textContent=L('読み込み中…');$('wState').hidden=false;
   const q=await getRanking(d);if(id!==worldQ)return;
   if(!q){$('wMe').textContent='–';$('wState').textContent=L('ランキングにつながりませんでした');const b=document.createElement('button');b.className='sub';b.textContent=L('もう一度試す');b.onclick=()=>showWorld(worldD);$('wState').append(b);return}
   const el=(c,t,tag='span')=>{const n=document.createElement(tag);n.className=c;n.textContent=t;return n};   // 名前は必ず文字として入れる（HTMLとして解釈させない）
@@ -894,12 +900,15 @@ async function showWorld(d){
     if(t.me){li.classList.add('me');n.append(el('you',L('あなた')))}
     w.dateTime=t.at;w.textContent=new Date(t.at).toLocaleDateString(JA()?'ja-JP':'en-US',{year:'2-digit',month:'numeric',day:'numeric'});
     li.append(el('r',t.rank),n,el('s',t.score.toLocaleString()),w);return li}));
+  if(q.top.length>100)for(let n=1;n<=q.top.length;n+=100){const b=el('',JA()?n+'位':'#'+n,'button');b.setAttribute('aria-label',L('順位へ移動')+' '+n);b.onclick=()=>toRow($('wList').children[n-1],'start');$('wJump').append(b)}
   $('wState').hidden=q.top.length>0;$('wState').textContent=L('まだ記録がありません。最初の1人になろう！');
   const m=q.me;if(!m){$('wMe').textContent=L('この難易度にはまだ登録していません。プレイ後に登録できます');return}
   const inTop=m.rank<=q.top.length,gap=inTop?0:q.top[q.top.length-1].score-m.score+10;
   $('wMe').className='';$('wMe').disabled=!inTop;$('wMe').replaceChildren(el('',L('あなたの順位')),el('',JA()?m.rank.toLocaleString()+'位':'#'+m.rank.toLocaleString(),'b'),el('',(JA()?`${q.total.toLocaleString()}人中`:`of ${q.total.toLocaleString()}`)),el('',m.score.toLocaleString()+(JA()?' 点':' pts')),
-    el('end',inTop?(JA()?'一覧で見る ▼':'Show in list ▼'):JA()?`TOP100まであと ${gap.toLocaleString()} 点`:`${gap.toLocaleString()} pts to the top 100`))}
-$('wMe').onclick=()=>$('wList').querySelector('.me')?.scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'});
+    el('end',inTop?(JA()?'一覧で見る ▼':'Show in list ▼'):JA()?`TOP${q.top.length}まであと ${gap.toLocaleString()} 点`:`${gap.toLocaleString()} pts to the top ${q.top.length}`))}
+/* 遠い行へ飛ぶと、途中の行の高さが確定して少しずれるので、次の描画でもう一度合わせる */
+function toRow(li,block){if(!li)return;li.scrollIntoView({block});requestAnimationFrame(()=>li.scrollIntoView({block}))}
+$('wMe').onclick=()=>toRow($('wList').querySelector('.me'),'center');
 $('wTabs').onclick=e=>{const b=e.target.closest('button');if(b){se('sel');showWorld(b.dataset.d)}};
 $('wBack').onclick=closeWorld;
 for(const i of[1,2,3]){$('wOpen'+i).hidden=PORTAL;$('wOpen'+i).onclick=e=>{e.stopPropagation();openWorld(dkey)}}
