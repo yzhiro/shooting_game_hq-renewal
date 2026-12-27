@@ -199,6 +199,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
+  ['1.11','2026-12-27',['ドローンをレベル4（4機）まで強化できるように変更']],
+  ['1.10','2026-12-27',['世界ランキングの不正対策を追加。遊んだ時間に合わない得点や、短時間の大量登録を受け付けないように変更']],
   ['1.9','2026-12-27',['世界ランキングをTOP100からTOP500に拡大。100位ごとに移動できるボタンを追加']],
   ['1.8','2026-12-27',['スマホ：最初のタップで全画面になるように変更。全画面ボタンと、ホーム画面から全画面で遊ぶ方法の案内を追加','スマホ：画面の端まで表示されるように変更']],
   ['1.7','2026-12-27',['難易度別の世界ランキングTOP100を追加。自分の順位も確認できます']],
@@ -226,6 +229,10 @@ const EN={
   '世界ランキング':'World Ranking','もどる':'Back','ランキングに登録':'Submit score','登録中…':'Submitting…','名前（10文字まで）':'Name (max 10)','あなた':'YOU','あなたの順位':'Your rank','読み込み中…':'Loading…','もう一度試す':'Try again',
   '名前は全員に公開されます。本名は入れないでください':'Your name is shown to everyone. Please do not use your real name','名前を入れてください':'Please enter a name','順位を調べています…':'Checking your rank…',
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
+  'ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します':'Fixed drones not firing missiles. Each drone now fires one',
+  'ドローンをレベル4（4機）まで強化できるように変更':'Drones can now be upgraded to level 4 (four drones)',
+  '世界ランキングの不正対策を追加。遊んだ時間に合わない得点や、短時間の大量登録を受け付けないように変更':'World Ranking now rejects scores that do not fit the time played, and bursts of submissions',
+  '開始時に通信できなかったため、このプレイは登録できません':'This run cannot be submitted because the connection failed when it started','得点を確認できなかったため、登録できませんでした':'The score could not be verified, so it was not submitted','登録が続いています。しばらくしてからもう一度お試しください':'Too many submissions. Please try again in a while',
   '世界ランキングをTOP100からTOP500に拡大。100位ごとに移動できるボタンを追加':'World Ranking now shows the top 500, up from 100, with buttons to jump every 100 places','順位へ移動':'Jump to rank',
   '難易度別の世界ランキングTOP100を追加。自分の順位も確認できます':'Added a World Ranking top 100 for each difficulty, with your own rank',
   '烏賊戦線':'SQUID ARMADA','イカの大群が攻めてきた。守れ、みんなの地球！':'The squid armada is here. Defend our Earth!','ゲームをはじめる':'Play','難易度を選ぶ':'Choose difficulty',
@@ -275,10 +282,10 @@ const POW=[
   {id:'missile',name:'ミサイル',max:3},
   {id:'wide',   name:'ワイド',  max:3},
   {id:'laser',  name:'レーザー',max:3},
-  {id:'drone',  name:'ドローン',max:3},
+  {id:'drone',  name:'ドローン',max:4},
   {id:'shield', name:'シールド',max:1}
 ];
-const AUTO_ORDER=['speed','missile','wide','drone','shield','wide','drone','speed','laser','missile','laser','drone','wide','laser','missile','speed'];
+const AUTO_ORDER=['speed','missile','wide','drone','shield','wide','drone','speed','laser','missile','laser','drone','wide','laser','drone','missile','speed'];
 const STAGES=[
   {name:'地球軌道防衛線',boss:'ヤリイカ将軍',  sky:['#0b1440','#26348c','#8a4f9e','#ff9d6b'],amt:.55,wall:null,     wc:'#101a4a',waves:['yari','yari','hotaru','snake'],           att:['fan','ring'],                         pal:['#ff8f6b','#c22f3c','#5b0f2c']},
   {name:'紅紫の星雲',    boss:'ホタルイカ提督',sky:['#1c0836','#5c1780','#d83a92','#ffc6a0'],amt:.8, wall:'cloud',  wc:'#2c0a4c',waves:['hotaru','snake','yari','ninja','kou'],    att:['spiral','fan','ring'],                pal:['#7ff0ff','#2a6fd6','#1a1866']},
@@ -318,10 +325,20 @@ const online=()=>PORTAL?Promise.resolve(null):onlineP||(onlineP=new Promise(ok=>
 /* 世界ランキング：表は直接読まず、データベース側の関数だけを呼ぶ。登録した得点は順位に関係なくすべて残る */
 let playerId=store.get('player',null);          // 自分の順位を出すための乱数。最初に登録したときに作る
 const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const x=[...b].map(v=>v.toString(16).padStart(2,'0')).join('');return[x.slice(0,8),x.slice(8,12),x.slice(12,16),x.slice(16,20),x.slice(20)].join('-')};
-async function rpc(fn,args){   // 失敗したら null
-  try{const c=await online();if(!c)return null;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),10000);
-    try{const{data,error}=await c.rpc(fn,args).abortSignal(stop.signal);return error?null:data}finally{clearTimeout(t)}}catch(e){return null}}
+async function rpc(fn,args){return(await call(fn,args)).data}   // 失敗したら null
+async function call(fn,args){                   // code は、その関数がデータベースにまだ無いことを見分けるため
+  const no={data:null,code:''};try{const c=await online();if(!c)return no;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),10000);
+    try{const{data,error}=await c.rpc(fn,args).abortSignal(stop.signal);return error?{data:null,code:error.code||''}:{data,code:''}}finally{clearTimeout(t)}}catch(e){return no}}
 const getRanking=(d,score=null)=>rpc('get_ranking',{p_difficulty:d,p_player:playerId,p_score:score});
+/* プレイの番号：始めたときにサーバーから受け取る。サーバーは番号ごとに開始時刻を覚え、得点が遊んだ時間に合うかを確かめる */
+let ticket=null;
+async function beginRun(d){
+  const t=ticket={d,id:null};if(PORTAL)return;
+  for(let i=1;i<=5&&ticket===t;i++){
+    const{data,code}=await call('start_run',{p_difficulty:d});
+    if(data?.run){t.id=data.run;return}if(data?.error){t.error=data.error;return}
+    if(code==='PGRST202'){t.id=uuid();return}    // 不正対策の設定がまだのデータベースでは、これまでどおり登録する
+    await new Promise(ok=>setTimeout(ok,i*3000))}}
 let rot=false;   // 縦持ちのスマホでは画面ごと90度回し、常に横長で表示する
 let W=960,H=540,SC=1,state='title',G=null,tick=0;
 function resize(){
@@ -571,7 +588,7 @@ const ICON={
 /* ============================================================ ゲーム本体 */
 let autoFire=store.get('autoFire',TOUCH||PORTAL),autoPow=store.get('autoPow',true),dkey=store.get('diff','normal');if(!DIFF[dkey])dkey='normal';
 const keys={},drag={id:null,dx:0,dy:0};let shake=0,flash=0,hitstop=0;
-function newGame(k){lockLandscape();dkey=k;store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
+function newGame(k){lockLandscape();beginRun(k);dkey=k;store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
   G={d,ai,score:0,life:d.life,bombs:d.bombs,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
     p:{x:130,y:H/2,tilt:0,inv:150,dead:0,cool:0,mcool:0,lv:{speed:1,missile:0,wide:0,laser:0,drone:0,shield:0},mode:'wide',sh:0,dr:[]},cur:-1,auto:0,
     pb:[],eb:[],en:[],it:[],fx:[],tx:[],beam:null,bolts:[],groups:{},gid:0,nextLife:ai?50000:d.life>1?100000*d.mul:Infinity,over:0};
@@ -701,7 +718,9 @@ function fire(){
   const p=G.p,guns=[[p.x+44,p.y+1,1],...p.dr.map(d=>[d.x+14,d.y,0])];
   if(p.mode==='laser'&&p.lv.laser){const l=p.lv.laser;for(const[x,y,m]of guns)G.pb.push({k:'l',x,y,vx:24,vy:0,d:m?1.8+l*1.3:.8+l*.45,w:m?3+l*2.6:3+l,hit:new Set()});se('laser');p.cool=8}
   else{const l=p.lv.wide,n=l;for(const[x,y,m]of guns){if(m){G.pb.push({k:'s',x,y:y-5,vx:17,vy:0,d:1},{k:'s',x,y:y+5,vx:17,vy:0,d:1});for(let i=1;i<=n;i++){const a=i*.115;G.pb.push({k:'s',x:x-8,y,vx:17*Math.cos(a),vy:17*Math.sin(a),d:1},{k:'s',x:x-8,y,vx:17*Math.cos(a),vy:-17*Math.sin(a),d:1})}}else G.pb.push({k:'s',x,y,vx:17,vy:0,d:.8})}se('shot');p.cool=7}
-  if(p.lv.missile&&p.mcool<=0){const l=p.lv.missile;for(let i=0;i<l;i++)G.pb.push({k:'m',x:p.x,y:p.y+(i%2?-10:12),vx:2,vy:i%2?-3.4:3.4+(i>1?1.5:0),d:3.2,t:0});p.mcool=44-l*4}
+  if(p.lv.missile&&p.mcool<=0){const l=p.lv.missile;for(let i=0;i<l;i++)G.pb.push({k:'m',x:p.x,y:p.y+(i%2?-10:12),vx:2,vy:i%2?-3.4:3.4+(i>1?1.5:0),d:3.2,t:0});
+    for(const d of p.dr){const up=d.y<p.y-8;G.pb.push({k:'m',x:d.x,y:d.y+(up?-6:6),vx:2,vy:up?-3:3,d:1.6,t:0,z:.75})}   // ドローンも1機1発ずつ。威力は自機のミサイルの半分
+    p.mcool=44-l*4}
 }
 function die(){const p=G.p;if(p.inv>0||p.dead||G.over)return;
   if(p.sh>0){p.sh--;aiNote('shield');p.inv=45;se('block');G.fx.push({k:1,x:p.x,y:p.y,t:0,l:18,r:70,c:'#5fe0ff'});return}
@@ -722,7 +741,8 @@ function updShip(){
   const m=Math.hypot(ax,ay);if(m>1){ax/=m;ay/=m}const sp=4.1+p.lv.speed*.85;let vx=ax*sp,vy=ay*sp;
   if(drag.id!==null&&(drag.dx||drag.dy)){const D=Math.hypot(drag.dx,drag.dy),L=Math.min(D,sp*2);const ux=drag.dx/D*L,uy=drag.dy/D*L;vx+=ux;vy+=uy;drag.dx-=ux;drag.dy-=uy}
   p.avx=lerp(p.avx||0,vx,.06);p.avy=lerp(p.avy||0,vy,.06);p.x=clamp(p.x+vx,p.enter?-99:48,W-60);p.y=clamp(p.y+vy,34,H-84);p.tilt=lerp(p.tilt,clamp(vy,-7,7),.15);
-  const off=[[-14,-46],[-14,46],[-68,0]];p.dr.forEach((d,i)=>{d.x=lerp(d.x,p.x+off[i][0],.2);d.y=lerp(d.y,p.y+off[i][1]+Math.sin(G.t*.08+i*2)*4,.2)});
+  const off=p.dr.length>3?[[-14,-46],[-14,46],[-64,-23],[-64,23]]:[[-14,-46],[-14,46],[-68,0]];   // 4機そろうと後ろの2機が上下に分かれる
+  p.dr.forEach((d,i)=>{d.x=lerp(d.x,p.x+off[i][0],.2);d.y=lerp(d.y,p.y+off[i][1]+Math.sin(G.t*.08+i*2)*4,.2)});
   p.cool--;p.mcool--;if((autoFire||keys.Space||keys.KeyZ||keys.KeyJ||(gp&&gp.f)||TOUCH&&drag.id!==null)&&p.cool<=0&&G.phase!=='clear')fire();
 }
 /* ----- 1フレーム ----- */
@@ -786,7 +806,7 @@ function render(){
   for(const b of G.pb){if(b.k==='s'){if(b.vy){g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));g.drawImage(PB,-24,-6,40,12);g.restore()}else g.drawImage(PB,b.x-28,b.y-6,44,12)}
     else if(b.k==='l'){g.fillStyle='#1f9dff88';g.fillRect(b.x-60,b.y-b.w,92,b.w*2);g.fillStyle='#bff4ff';g.fillRect(b.x-60,b.y-b.w*.45,92,b.w*.9)}}
   g.globalCompositeOperation='source-over';
-  for(const b of G.pb)if(b.k==='m'){g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));g.fillStyle='#fff';g.strokeStyle='#20304f';g.lineWidth=1.5;g.beginPath();g.moveTo(11,0);g.lineTo(4,-4);g.lineTo(-9,-4);g.lineTo(-9,4);g.lineTo(4,4);g.closePath();g.fill();g.stroke();g.fillStyle='#ff4a2b';g.fillRect(-9,-3.5,5,7);g.restore()}
+  for(const b of G.pb)if(b.k==='m'){g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx));if(b.z)g.scale(b.z,b.z);g.fillStyle='#fff';g.strokeStyle='#20304f';g.lineWidth=1.5;g.beginPath();g.moveTo(11,0);g.lineTo(4,-4);g.lineTo(-9,-4);g.lineTo(-9,4);g.lineTo(4,4);g.closePath();g.fill();g.stroke();g.fillStyle='#ff4a2b';g.fillRect(-9,-3.5,5,7);g.restore()}
   // 自機
   if(!p.dead&&!(p.inv>0&&G.t%6<2&&!p.enter)){for(const d of p.dr){drawGlow(d.x-14,d.y,11,'#ff7a1a',.9);g.drawImage(DRONE,d.x-15,d.y-11,30,22.5)}
     drawShip(p.x,p.y,p.tilt,G.t);
@@ -870,18 +890,20 @@ let run=null;                                   // 直前のプレイ。id が�
 const placeText=(r,n)=>JA()?`世界 <b>${r.toLocaleString()}</b> 位 / ${n.toLocaleString()} 人`:`World rank <b>${r.toLocaleString()}</b> of ${n.toLocaleString()}`;
 async function netOpen(d,score){
   $('net').hidden=PORTAL||score<=0;if($('net').hidden)return;
-  const r=run={id:uuid(),d,score,busy:0};$('netForm').hidden=$('netNote').hidden=false;$('netSend').disabled=false;$('netSend').textContent=L('ランキングに登録');
+  const r=run={id:ticket?.id,why:ticket?.error,d,score,busy:0};ticket=null;$('netForm').hidden=$('netNote').hidden=false;$('netSend').disabled=false;$('netSend').textContent=L('ランキングに登録');
   $('wName').value=store.get('name','');$('wName').placeholder=L('名前（10文字まで）');$('wName').setAttribute('aria-label',L('名前（10文字まで）'));$('netMsg').textContent=L('順位を調べています…');
   const q=await getRanking(d,score);if(run!==r||r.busy)return;
   if(!q)$('netMsg').textContent=L('ランキングにつながりませんでした');
+  else if(!r.id){$('netForm').hidden=$('netNote').hidden=true;$('netMsg').textContent=L(r.why==='rate'?'登録が続いています。しばらくしてからもう一度お試しください':'開始時に通信できなかったため、このプレイは登録できません')}
   else if(q.me&&q.me.score>=score)$('netMsg').innerHTML=(JA()?`自己最高 ${q.me.score.toLocaleString()} 点で `:`Your best, ${q.me.score.toLocaleString()}: `)+placeText(q.me.rank,q.total);
   else $('netMsg').innerHTML=JA()?`登録すると ${placeText(q.preview,q.total+(q.me?0:1))}`:`Submit to take ${placeText(q.preview,q.total+(q.me?0:1))}`}
-$('netForm').onsubmit=async e=>{e.preventDefault();const r=run;if(!r||r.busy)return;
+$('netForm').onsubmit=async e=>{e.preventDefault();const r=run;if(!r||r.busy)return;if(!r.id){$('netMsg').textContent=L('開始時に通信できなかったため、このプレイは登録できません');return}
   const name=[...$('wName').value.replace(/\s+/g,' ').trim()].slice(0,10).join('').trim();if(!name){$('netMsg').textContent=L('名前を入れてください');$('wName').focus();return}
   $('wName').value=name;$('wName').blur();store.set('name',name);if(!playerId)store.set('player',playerId=uuid());
   r.busy=1;$('netSend').disabled=true;$('netSend').textContent=L('登録中…');
   const q=await rpc('submit_score',{p_run:r.id,p_player:playerId,p_difficulty:r.d,p_name:name,p_score:r.score});if(run!==r)return;
-  if(!q||!q.me){r.busy=0;$('netSend').disabled=false;$('netSend').textContent=L('もう一度試す');$('netMsg').textContent=L('ランキングにつながりませんでした');return}
+  if(q?.error==='run'||q?.error==='score'){$('netForm').hidden=$('netNote').hidden=true;$('netMsg').textContent=L('得点を確認できなかったため、登録できませんでした');return}
+  if(!q||!q.me){r.busy=0;$('netSend').disabled=false;$('netSend').textContent=L('もう一度試す');$('netMsg').textContent=L(q?.error==='rate'?'登録が続いています。しばらくしてからもう一度お試しください':'ランキングにつながりませんでした');return}
   $('netForm').hidden=$('netNote').hidden=true;$('netMsg').innerHTML=(JA()?'登録しました！ ':'Submitted! ')+placeText(q.me.rank,q.total);se('pow')};
 $('wName').onblur=()=>setTimeout(resize,300);
 
