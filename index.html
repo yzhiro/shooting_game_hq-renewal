@@ -199,6 +199,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
   ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
   ['1.11','2026-12-27',['ドローンをレベル4（4機）まで強化できるように変更']],
@@ -230,6 +231,7 @@ const EN={
   '世界ランキング':'World Ranking','もどる':'Back','ランキングに登録':'Submit score','登録中…':'Submitting…','名前（10文字まで）':'Name (max 10)','あなた':'YOU','あなたの順位':'Your rank','読み込み中…':'Loading…','もう一度試す':'Try again',
   '名前は全員に公開されます。本名は入れないでください':'Your name is shown to everyone. Please do not use your real name','名前を入れてください':'Please enter a name','順位を調べています…':'Checking your rank…',
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
+  '左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー':'The ship count now shows spare ships only. Losing your ship with none left ends the game',
   '石像の眠る海':'Sea of Sleeping Stones','モアイイカ大王':'King Moai Squid','新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに':'New stage, Sea of Sleeping Stones, with a new boss, King Moai Squid. Now 8 stages',
   'ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します':'Fixed drones not firing missiles. Each drone now fires one',
   'ドローンをレベル4（4機）まで強化できるように変更':'Drones can now be upgraded to level 4 (four drones)',
@@ -242,14 +244,14 @@ const EN={
   '変更履歴':'Changelog','タイトルへ戻る':'Back to title','ひと休み':'Paused','効果音':'Sound','BGM':'Music','つづける':'Resume','難易度選択へ戻る':'Quit to difficulty select',
   '撃墜された…':'Shot down','自己ベスト更新！':'New personal best!','もう一度出撃':'Play again','難易度を変える':'Change difficulty','強化':'Power','ボム':'Bomb','一時停止':'Pause','ゲーム画面':'Game screen',
   'はじめて':'Beginner','やさしい':'Easy','ふつう':'Normal','きびしい':'Hard','悪夢':'Nightmare','AIモード':'AI Mode',
-  '残機7。弾はゆっくり、強化は撃墜されても残る':'7 lives. Slow bullets, and you keep power-ups when hit','残機5。弾は少なめ、強化は撃墜されても残る':'5 lives. Fewer bullets, and you keep power-ups when hit',
-  '残機3。撃墜されると強化が1段下がる':'3 lives. Each hit costs one power-up level','残機2。高速の弾と硬いボス。得点1.6倍':'2 lives. Fast bullets, tough bosses. Score x1.6','残機1の一発勝負。弾幕の嵐。得点2.5倍':'1 life. A storm of bullets. Score x2.5',
+  '残機6。弾はゆっくり、強化は撃墜されても残る':'6 spare ships. Slow bullets, and you keep power-ups when hit','残機4。弾は少なめ、強化は撃墜されても残る':'4 spare ships. Fewer bullets, and you keep power-ups when hit',
+  '残機2。撃墜されると強化が1段下がる':'2 spare ships. Each hit costs one power-up level','残機1。高速の弾と硬いボス。得点1.6倍':'1 spare ship. Fast bullets, tough bosses. Score x1.6','残機なしの一発勝負。弾幕の嵐。得点2.5倍':'No spare ships. A storm of bullets. Score x2.5',
   'AIが腕前を判定。うまいほど敵が強くなり、苦戦すると手加減と得点ハンデが入る。初心者も上級者も互角に競える':'Adapts to your skill. Play well and enemies toughen up; struggle and they ease off while you earn a score handicap',
   'スピード':'Speed','ミサイル':'Missile','ワイド':'Wide','レーザー':'Laser','ドローン':'Drone','シールド':'Shield',
   '地球軌道防衛線':'Earth Orbit','紅紫の星雲':'Crimson Nebula','小惑星回廊':'Asteroid Corridor','氷の環の惑星':'Ice Ring World','雷雲の巨星':'Storm Giant','難破艦隊の墓場':'Fleet Graveyard','烏賊母星':'Squid Homeworld',
   'ヤリイカ将軍':'General Spear Squid','ホタルイカ提督':'Admiral Firefly Squid','コウイカ要塞':'Fortress Cuttlefish','ソデイカ公爵':'Duke Diamond Squid','カミナリイカ元帥':'Marshal Thunder Squid','アオリイカ大公':'Archduke Reef Squid','ダイオウイカ皇帝':'Emperor Giant Squid',
-  '残機アップ':'Extra life','AIが敵を強くした':'Enemies are getting tougher','AIが手加減している':'Enemies are easing off','ハンデ':'Handicap','全強化ずみ':'Fully powered','編隊撃破':'Formation cleared','AIの救援！ 残機とシールドを補給':'Rescue! Extra life and shield','ボム +1':'Bomb +1',
-  '最高':'Best','コンボ':'combo','記録なし':'No record yet','難しさ':'Difficulty ','Xキーで強化':'Press X to power up','巨大イカ接近　':'WARNING  ','地球は守られた！':'Earth is saved!','ステージクリア':'Stage clear','残機とボムのボーナス':'Lives and bombs bonus',
+  '残機なし':'Last ship','残機アップ':'Extra ship','AIが敵を強くした':'Enemies are getting tougher','AIが手加減している':'Enemies are easing off','ハンデ':'Handicap','全強化ずみ':'Fully powered','編隊撃破':'Formation cleared','AIの救援！ 残機とシールドを補給':'Rescue! Extra ship and shield','ボム +1':'Bomb +1',
+  '最高':'Best','コンボ':'combo','記録なし':'No record yet','難しさ':'Difficulty ','Xキーで強化':'Press X to power up','巨大イカ接近　':'WARNING  ','地球は守られた！':'Earth is saved!','ステージクリア':'Stage clear','残機とボムのボーナス':'Ships and bombs bonus',
   'なぞる':'Drag','自機を動かす（指を置いている間は連射）':'Move your ship. It fires while you touch','光っているゲージのパワーアップを使う':'Use the power-up lit on the gauge','敵の弾をすべて消して大ダメージ':'Clear every bullet and deal heavy damage',
   '矢印 / WASD':'Arrows / WASD','自機を動かす':'Move your ship','スペース / Z':'Space / Z','撃つ（押しっぱなしで連射）':'Fire (hold for rapid fire)','光っているゲージの強化を使う':'Use the power-up lit on the gauge','メガボム。敵の弾をすべて消す':'Mega bomb. Clears every enemy bullet','一時停止と音量':'Pause and volume','Pカプセル':'P capsule','取るとゲージが1つ進む':'Moves the gauge one step',
   '矢印で移動　X 強化　C ボム　P 一時停止':'Arrows: move   Space: fire   C: bomb   P: pause','なぞって移動　ボムで弾を消す':'Drag to move   Bomb clears bullets',
@@ -259,11 +261,11 @@ let lang='ja';
 const L=x=>lang==='en'?(EN[x]??x):x,JA=()=>lang==='ja';
 const stageText=(stage,loop)=>JA()?`${loop?loop+1+'周目 ':''}ステージ${stage+1}`:`${loop?'Loop '+(loop+1)+', ':''}Stage ${stage+1}`;
 const DIFF={
-  beginner :{name:'はじめて',en:'BEGINNER', col:'#6fe3c1',life:7,bombs:4,den:.45,bs:.62,fire:.35,hp:.65,boss:.5, gap:1.45,drop:.20,keep:1,mul:.5,note:'残機7。弾はゆっくり、強化は撃墜されても残る'},
-  easy     :{name:'やさしい',en:'EASY',     col:'#a6e35a',life:5,bombs:3,den:.65,bs:.8, fire:.6, hp:.8, boss:.72,gap:1.2, drop:.15,keep:1,mul:.8,note:'残機5。弾は少なめ、強化は撃墜されても残る'},
-  normal   :{name:'ふつう',  en:'NORMAL',   col:'#ffd34d',life:3,bombs:3,den:1,  bs:1,  fire:1,  hp:1,  boss:1,  gap:1,   drop:.11,keep:0,mul:1, note:'残機3。撃墜されると強化が1段下がる'},
-  hard     :{name:'きびしい',en:'HARD',     col:'#ff9a4d',life:2,bombs:2,den:1.35,bs:1.22,fire:1.5,hp:1.25,boss:1.3,gap:.8,drop:.09,keep:0,mul:1.6,note:'残機2。高速の弾と硬いボス。得点1.6倍'},
-  nightmare:{name:'悪夢',    en:'NIGHTMARE',col:'#ff6f78',life:1,bombs:2,den:1.7,bs:1.42,fire:2.1,hp:1.45,boss:1.6,gap:.64,drop:.09,keep:0,mul:2.5,note:'残機1の一発勝負。弾幕の嵐。得点2.5倍'},
+  beginner :{name:'はじめて',en:'BEGINNER', col:'#6fe3c1',life:7,bombs:4,den:.45,bs:.62,fire:.35,hp:.65,boss:.5, gap:1.45,drop:.20,keep:1,mul:.5,note:'残機6。弾はゆっくり、強化は撃墜されても残る'},
+  easy     :{name:'やさしい',en:'EASY',     col:'#a6e35a',life:5,bombs:3,den:.65,bs:.8, fire:.6, hp:.8, boss:.72,gap:1.2, drop:.15,keep:1,mul:.8,note:'残機4。弾は少なめ、強化は撃墜されても残る'},
+  normal   :{name:'ふつう',  en:'NORMAL',   col:'#ffd34d',life:3,bombs:3,den:1,  bs:1,  fire:1,  hp:1,  boss:1,  gap:1,   drop:.11,keep:0,mul:1, note:'残機2。撃墜されると強化が1段下がる'},
+  hard     :{name:'きびしい',en:'HARD',     col:'#ff9a4d',life:2,bombs:2,den:1.35,bs:1.22,fire:1.5,hp:1.25,boss:1.3,gap:.8,drop:.09,keep:0,mul:1.6,note:'残機1。高速の弾と硬いボス。得点1.6倍'},
+  nightmare:{name:'悪夢',    en:'NIGHTMARE',col:'#ff6f78',life:1,bombs:2,den:1.7,bs:1.42,fire:2.1,hp:1.45,boss:1.6,gap:.64,drop:.09,keep:0,mul:2.5,note:'残機なしの一発勝負。弾幕の嵐。得点2.5倍'},
   ai       :{name:'AIモード',en:'ADAPTIVE', col:'#d6c6ff',life:4,bombs:3,note:'AIが腕前を判定。うまいほど敵が強くなり、苦戦すると手加減と得点ハンデが入る。初心者も上級者も互角に競える'}
 };
 /* ボスの強さ：1より小さいほど弱い（hp=体力, den=弾の数, speed=弾の速さ, rate=攻撃の間隔の短さ） */
@@ -880,8 +882,8 @@ function drawBoss(b){
 function hud(S){
   const p=G.p,sm=W<760;g.save();g.translate(IL,0);
   text(G.score.toLocaleString(),18,36,F(30));text(L('最高')+' '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
-  // 残機・ボム
-  const n=Math.min(G.life,8);for(let i=0;i<n;i++)g.drawImage(SHIP,14+i*30,66,36,19.5);for(let i=0;i<G.bombs;i++){g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(27+i*21,101,7,0,TAU);g.fill();g.stroke()}
+  // 残機・ボム。残機は予備の機体の数（G.life は今飛んでいる機体を含むので1を引く。撃墜されて次が出るまでは予備のまま）
+  const spare=Math.max(0,p.dead?G.life:G.life-1),n=Math.min(spare,8);if(!spare)text(L('残機なし'),18,82,F(16,700),'#ff8f6b');for(let i=0;i<n;i++)g.drawImage(SHIP,14+i*30,66,36,19.5);for(let i=0;i<G.bombs;i++){g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(27+i*21,101,7,0,TAU);g.fill();g.stroke()}
   if(G.combo>2)text(G.combo+' '+L('コンボ'),18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');g.restore();
   // 右上：難易度・ステージ
   const R=W-64/Math.max(cssScale,.6)-6-IR;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
