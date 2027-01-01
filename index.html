@@ -75,6 +75,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 #join{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}#join div{display:flex;gap:6px}#join p{margin:0;font-weight:700}#join .go{font-size:17px;padding:0 20px}
 #jCode{width:9.5em;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#fff;color:#1c0a16;font:800 20px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;-webkit-user-select:text;user-select:text}#jCode::placeholder{font:700 15px/1 var(--jp);letter-spacing:0;color:#6a5868}
 #room{align-content:safe center;justify-items:center;gap:16px;text-align:center}#room h2{margin:0;font:400 clamp(22px,3.4cqw,34px)/1.2 var(--big)}#room p{margin:0;max-width:34em;text-wrap:balance}
+#pNet{margin:0;font-weight:900;font-size:18px;max-width:32em;text-wrap:balance}
 #rmCode{font:800 clamp(52px,min(12cqw,24cqh),120px)/1 var(--num);letter-spacing:.1em;margin-right:-.1em;color:var(--sun);-webkit-user-select:all;user-select:all}#rmMsg{font-weight:900;font-size:18px}#rmMsg.bad{color:#ff9d85}#room small{font-size:14px;max-width:44em;text-wrap:balance}
 @container(max-height:460px){#room{gap:10px}}
 </style>
@@ -182,9 +183,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
   <div id="wBody"><ol id="wList"></ol><p id="wState" role="status"></p></div>
 </section>
 <section class="screen shade" id="pause" hidden>
-  <h2>ひと休み</h2>
+  <h2 id="pHead">ひと休み</h2>
+  <p id="pNet" role="status" hidden></p>
   <div class="vol"><label for="volB">BGM</label><input type="range" id="volB" min="0" max="100"><label for="volS">効果音</label><input type="range" id="volS" min="0" max="100"></div>
-  <div class="row"><button class="go" id="resume">つづける</button><button class="sub" id="quit">難易度選択へ戻る</button></div>
+  <div class="row"><button class="go" id="resume">つづける</button><button class="go" id="solo" hidden>1人で続ける</button><button class="sub" id="quit">難易度選択へ戻る</button></div>
 </section>
 <section class="screen shade" id="over" hidden>
   <h2 id="ovHead">撃墜された…</h2>
@@ -217,7 +219,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
-  ['1.13.1','2027-01-01',['オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示','離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
+  ['1.13.2','2027-01-01',['オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから遊べる','オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示','離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
   ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
   ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
@@ -252,6 +254,7 @@ const EN={
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
   '左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー':'The ship count now shows spare ships only. Losing your ship with none left ends the game',
   '1台のパソコンで同時に遊べる「2人で遊ぶ」を追加':'Added 2 Players mode: play together on one computer',
+  'オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから遊べる':'Online Co-op: reconnects automatically and continues if the connection drops','通信が切れました':'Connection lost','1人で続ける':'Continue solo',
   'オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示':'Online Co-op: fewer unfair hits caused by lag, and ping shown at the end',
   '離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）':'Added Online Co-op: play with a friend anywhere using a room code',
   'オンライン協力':'Online Co-op','参加する':'Join','部屋を作る人は、下の難易度を選ぶと合言葉が出ます':'To create a room, choose a difficulty below and share the code','やめる':'Cancel','合言葉を入れる':'Room code',
@@ -901,7 +904,7 @@ function stepFx(){
    ・敵・ボス・得点は部屋を作った側（ホスト）が動かし、1秒に20回、世界の様子をゲスト（2P）へ送る
    ・自機は自分の端末で動かす。ゲストの被弾もゲスト側で判定するので、見えている弾に当たったときだけやられる
    ============================================================ */
-const NET_V=1,ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_V=2,ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let NET=null,runNo=0;                           // NET={host,code,sig,pc,r:確実な通信路,u:速い通信路,ok}
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(v=>ABC[v%32]).join('');
 const cleanCode=s=>[...s.normalize('NFKC').toUpperCase()].filter(c=>ABC.includes(c)).join('').slice(0,6);
@@ -920,65 +923,83 @@ const gathered=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return 
 const roomMsg=(s,bad)=>{$('rmMsg').textContent=L(s);$('rmMsg').className=bad?'bad':''};
 function roomShow(code,host){$('rmCode').textContent=code;$('rmHead').textContent=L(host?'合言葉を相手に伝えよう':'オンライン協力');$('rmShare').hidden=!host;$('rmShare').textContent=L(/^http/.test(location.protocol)?'招待リンクを送る':'合言葉をコピー');setState('room')}
 function netFail(s){netClose();roomMsg(s,1);$('rmShare').hidden=true;if(state!=='room')setState('room')}
-/* 部屋を作る */
-function hostRoom(d){
-  netClose();lockLandscape();const n=NET={host:1,code:newCode(),d};roomShow(n.code,1);roomMsg('部屋を準備しています…');
-  const reset=()=>{n.peer=n.offer=null;n.r=n.u=null;const p=n.pc;n.pc=null;try{p?.close()}catch(e){}};
-  const open=()=>{if(NET!==n||n.ok)return;n.sig=sigOpen(n.code,async m=>{
+/* 部屋を作る。n.re があるときは、途中で切れた相手とのつなぎ直し */
+const note=(n,a,bad)=>{if(NET===n&&!n.re)roomMsg(a,bad)};
+function drop1(n){const p=n.pc;n.pc=n.r=n.u=null;try{p?.close()}catch(e){}}
+function hostRoom(d){netClose();lockLandscape();const n=NET={host:1,code:newCode(),d};roomShow(n.code,1);roomMsg('部屋を準備しています…');hostOpen(n)}
+function hostOpen(n){
+  n.peer=n.offer=null;const reset=()=>{n.peer=n.offer=null;drop1(n)};
+  n.sig=sigOpen(n.code,async m=>{
     if(NET!==n||n.ok)return;
+    if(m.k==='end'&&n.re&&m.id===n.gid)return netOver(n);
     if(m.k==='join'){
       if(m.v!==NET_V)return n.sig.send({k:'ver',id:m.id});
-      if(n.peer&&n.peer!==m.id&&Date.now()-n.at<20000)return n.sig.send({k:'full',id:m.id});
-      if(n.peer===m.id){if(n.offer)n.sig.send(n.offer);return}
-      reset();n.peer=m.id;n.at=Date.now();roomMsg('相手が見つかりました。つないでいます…');
-      const pc=n.pc=new RTCPeerConnection({iceServers:ICE});watch(n,pc,()=>{if(NET===n&&!n.ok&&n.pc===pc){reset();roomMsg('うまくつながりませんでした。相手にもう一度参加してもらってください',1)}});
+      if(n.re?m.id!==n.gid:n.peer&&n.peer!==m.id&&Date.now()-n.at<20000)return n.sig.send({k:'full',id:m.id});
+      if(n.peer===m.id&&m.n===n.n){if(n.offer)n.sig.send(n.offer);return}
+      reset();n.peer=m.id;n.n=m.n;n.at=Date.now();note(n,'相手が見つかりました。つないでいます…');
+      const pc=n.pc=new RTCPeerConnection({iceServers:ICE});watch(n,pc,()=>{if(NET===n&&!n.ok&&n.pc===pc){reset();note(n,'うまくつながりませんでした。相手にもう一度参加してもらってください',1)}});
       wire(n,pc.createDataChannel('r'));wire(n,pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));
       await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(n.pc!==pc)return;
-      n.sig.send(n.offer={k:'offer',id:m.id,sdp:pc.localDescription.sdp})}
-    else if(m.k==='answer'&&m.id===n.peer&&n.pc?.signalingState==='have-local-offer')n.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})
-  },()=>{if(!n.peer)roomMsg('相手が参加するのを待っています')},()=>{if(NET===n&&!n.ok){if(!n.peer)roomMsg('通信を確かめています…');setTimeout(open,2500)}})};
-  open()}
+      n.sig?.send(n.offer={k:'offer',id:m.id,n:m.n,sdp:pc.localDescription.sdp})}
+    else if(m.k==='answer'&&m.id===n.peer&&m.n===n.n&&n.pc?.signalingState==='have-local-offer')n.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})
+  },()=>{if(!n.peer)note(n,'相手が参加するのを待っています')},()=>{if(NET===n&&!n.ok){if(!n.peer)note(n,'通信を確かめています…');clearTimeout(n.again);n.again=setTimeout(()=>{if(NET===n&&!n.ok)hostOpen(n)},2500)}})}
 /* 合言葉で参加する */
-function joinRoom(code){
-  netClose();lockLandscape();const n=NET={host:0,code,id:uuid()};roomShow(code,0);roomMsg('部屋を探しています…');let tries=0,answer=null;
-  const die=s=>{if(NET===n&&!n.ok)netFail(s)};
-  n.sig=sigOpen(code,async m=>{
-    if(NET!==n||n.ok||m.id!==n.id)return;
+function joinRoom(code){netClose();lockLandscape();const n=NET={host:0,code,id:uuid()};roomShow(code,0);roomMsg('部屋を探しています…');joinOpen(n)}
+function joinOpen(n){
+  let tries=0,answer=null,end=0;const at=n.n=(n.n||0)+1;      // n.n：何回目の挑戦か。古い返事を取り違えないため
+  const die=a=>{if(end||NET!==n||n.ok)return;end=1;if(!n.re)return netFail(a);
+    clearInterval(n.timer);n.sig?.close();n.sig=null;drop1(n);clearTimeout(n.again);n.again=setTimeout(()=>{if(NET===n&&!n.ok)joinOpen(n)},1500)};   // つなぎ直し中は、あきらめる時刻まで何度でも試す
+  n.sig=sigOpen(n.code,async m=>{
+    if(NET!==n||n.ok||end||m.id!==n.id)return;
+    if(m.k==='end')return netOver(n);
     if(m.k==='ver')return die('ゲームの版が違います。2人ともページを開き直してください');
     if(m.k==='full')return die('この部屋にはもう2人います');
-    if(m.k!=='offer')return;if(n.pc){if(answer)n.sig.send(answer);return}
-    clearInterval(n.timer);roomMsg('相手が見つかりました。つないでいます…');const pc=n.pc=new RTCPeerConnection({iceServers:ICE});
+    if(m.k!=='offer'||m.n!==at)return;if(n.pc){if(answer)n.sig.send(answer);return}
+    clearInterval(n.timer);note(n,'相手が見つかりました。つないでいます…');const pc=n.pc=new RTCPeerConnection({iceServers:ICE});
     watch(n,pc,()=>die('直接つなげませんでした。どちらかがWi-Fiやモバイル回線を切り替えると、つながることがあります'));pc.ondatachannel=e=>wire(n,e.channel);
     try{await pc.setRemoteDescription({type:'offer',sdp:m.sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc)}catch(e){return die('うまくつながりませんでした')}
-    if(NET===n)n.sig.send(answer={k:'answer',id:n.id,sdp:pc.localDescription.sdp})
-  },()=>{const ask=()=>{if(NET!==n||n.pc)return clearInterval(n.timer);if(++tries>6)return die('部屋が見つかりません。合言葉を確かめてください');n.sig.send({k:'join',v:NET_V,id:n.id})};ask();n.timer=setInterval(ask,2500)},
+    if(NET===n&&n.pc===pc)n.sig?.send(answer={k:'answer',id:n.id,n:at,sdp:pc.localDescription.sdp})
+  },()=>{const ask=()=>{if(NET!==n||n.pc||end)return clearInterval(n.timer);if(++tries>6)return die('部屋が見つかりません。合言葉を確かめてください');n.sig.send({k:'join',v:NET_V,id:n.id,n:at})};clearInterval(n.timer);ask();n.timer=setInterval(ask,2500)},
   ()=>{if(!n.pc)die('通信できませんでした。電波の状態を確かめてください')})}
 /* つながらないまま25秒、またはつながったあとに切れたら知らせる */
 function watch(n,pc,fail){const t=setTimeout(()=>{if(!n.ok&&n.pc===pc)fail()},25000);let gone;
-  pc.onconnectionstatechange=()=>{const s=pc.connectionState;clearTimeout(gone);if(n.pc!==pc)return;if(s==='failed'){clearTimeout(t);n.ok?netLost(n):fail()}else if(s==='disconnected')gone=setTimeout(()=>{if(n.ok)netLost(n)},8000)}}
+  pc.onconnectionstatechange=()=>{const s=pc.connectionState;clearTimeout(gone);if(n.pc!==pc)return;if(s==='failed'){clearTimeout(t);n.ok?netLost(n):fail()}else if(s==='disconnected')gone=setTimeout(()=>{if(n.ok&&n.pc===pc)netLost(n)},5000)}}
 function wire(n,c){
   n[c.label==='u'?'u':'r']=c;c.binaryType='arraybuffer';
   c.onopen=()=>{if(!n.host&&n.r?.readyState==='open'&&n.u?.readyState==='open')tell({k:'hi',auto:autoPow},n)};
   const hi=c.onopen;if(c.readyState==='open')hi();
   c.onclose=()=>{if(n.ok&&(n.r===c||n.u===c))netLost(n)};
-  c.onmessage=e=>{if(NET!==n)return;try{typeof e.data==='string'?hear(n,JSON.parse(e.data)):n.host?fromGuest(new Int16Array(e.data)):fromHost(new Int16Array(e.data))}catch(x){console.warn(x)}}}
+  c.onmessage=e=>{if(NET!==n||n.r!==c&&n.u!==c)return;n.seen=performance.now();try{typeof e.data==='string'?hear(n,JSON.parse(e.data)):n.host?fromGuest(new Int16Array(e.data)):fromHost(new Int16Array(e.data))}catch(x){console.warn(x)}}}
 const tell=(o,n=NET)=>{if(n?.r?.readyState==='open')n.r.send(JSON.stringify(o))};
 const fast=a=>{const u=NET?.u;if(u?.readyState==='open'&&u.bufferedAmount<60000)u.send(Int16Array.from(a,v=>clamp(Math.round(v)||0,-32768,32767)).buffer)};
-function netReady(n){n.ok=1;n.sig?.close();n.sig=null;n.rtt=n.gaps=0;n.ms=[];n.stat=setInterval(async()=>{try{for(const s of(await n.pc.getStats()).values())if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!==undefined){n.rtt=Math.round(s.currentRoundTripTime*1000);if(state==='play')n.ms.push(n.rtt)}}catch(e){}},2000)}
-function netClose(){const n=NET;if(!n)return;tell({k:'bye'});NET=null;clearInterval(n.timer);clearInterval(n.stat);n.sig?.close();const pc=n.pc;if(pc)setTimeout(()=>{try{pc.close()}catch(e){}},n.ok?200:0);n.ok=0}
+function netReady(n){n.ok=1;n.sig?.close();n.sig=null;clearInterval(n.timer);clearTimeout(n.again);n.rtt=0;n.gaps??=0;n.ms??=[];if(n.host)n.gid=n.peer;n.seen=performance.now();clearInterval(n.stat);clearInterval(n.dog);
+  n.dog=setInterval(()=>{if(state!=='play'||document.hidden||!G||!G.net)n.seen=performance.now();else if(n.ok&&performance.now()-n.seen>4000)netLost(n)},500);   // 遊んでいる間に4秒なにも届かなければ、切れたとみなす
+  n.stat=setInterval(async()=>{try{for(const s of(await n.pc.getStats()).values())if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!==undefined){n.rtt=Math.round(s.currentRoundTripTime*1000);if(state==='play')n.ms.push(n.rtt)}}catch(e){}},2000)}
+function netClose(){const n=NET;if(!n)return;tell({k:'bye'});if(n.re)n.sig?.send({k:'end',id:n.host?n.gid:n.id});NET=null;for(const k of['timer','stat','dog'])clearInterval(n[k]);clearTimeout(n.again);clearInterval(n.tick);n.sig?.close();const pc=n.pc;if(pc)setTimeout(()=>{try{pc.close()}catch(e){}},n.ok?200:0);n.ok=0;rejoinUI()}
+/* 予期せず切れたとき：2人とも止めて、同じ合言葉で自動でつなぎ直す */
+const RETRY=60;
+function rejoinUI(){const n=NET,on=!!n?.re;$('pHead').textContent=L(on?'通信が切れました':'ひと休み');$('pNet').hidden=!on;$('resume').hidden=on;$('solo').hidden=!(on&&n.host&&G&&!G.ps[0].out);if(on){const t=Math.max(0,RETRY-Math.floor((Date.now()-n.re)/1000));$('pNet').textContent=JA()?`相手とつなぎ直しています… あと${t}秒`:`Reconnecting to your partner… ${t}s`}}
 function netLost(n){
+  if(NET!==n)return;if(n.re||!G||!G.net||G.over||state!=='play'&&state!=='pause')return netOver(n);
+  n.ok=0;n.re=Date.now();clearInterval(n.stat);clearInterval(n.dog);drop1(n);if(state==='play')setState('pause');rejoinUI();
+  n.tick=setInterval(()=>{if(NET!==n)return clearInterval(n.tick);if(Date.now()-n.re>RETRY*1000)netOver(n);else rejoinUI()},500);
+  n.host?hostOpen(n):joinOpen(n)}
+function netBack(n){netReady(n);n.re=0;clearInterval(n.tick);rejoinUI();if(document.hidden)tell({k:'pause',on:1});else unpause()}
+/* 切断が決まったとき */
+function netOver(n){
   if(NET!==n)return;netClose();
   if(state==='over'||state==='world'){$('netMsg').textContent=L('相手との接続が切れました');return}
   if(n.host&&G&&!G.over&&!G.ps[0].out){const p=G.ps[1];p.out=p.dead=p.gone=1;p.life=0;G.net=null;say(W/2,H*.3,L('相手との接続が切れました。1人で続けます'),'#ffd34d',24)}   // ホストは1人で続けられる
   else netFail('相手との接続が切れました')}
 /* 確実な通信路で届いた知らせ */
 function hear(n,m){
-  if(m.k==='bye')return netLost(n);
+  if(m.k==='bye')return netOver(n);
   if(m.k==='pause'){if(m.on&&state==='play')setState('pause');else if(!m.on&&state==='pause'){if(document.hidden)tell({k:'pause',on:1});else unpause()}return}
   if(n.host){
-    if(m.k==='hi'&&!n.ok){netReady(n);n.auto=!!m.auto;newGame(n.d)}
+    if(m.k==='hi'&&!n.ok){n.auto=!!m.auto;if(n.re){tell({k:'back',run:G.run,m:want});netBack(n)}else{netReady(n);newGame(n.d)}}
     else if(m.k==='again'&&(state==='over'||state==='world'))newGame(dkey);
     else if(G&&G.net&&state==='play'){const p=G.ps[1];if(m.k==='pow')as(p,usePow);else if(m.k==='bomb')as(p,useBomb);else if(m.k==='hit')guestHit(p)}}
+  else if(m.k==='back'&&n.re){if(!G||m.run!==G.run)return netOver(n);if(m.m!==want)music(m.m);netBack(n)}
   else if(m.k==='start'&&Object.hasOwn(DIFF,m.d)){if(!n.ok)netReady(n);n.run=m.run|0;newGame(m.d)}
   else if(G&&G.guest){
     if(m.k==='ev'&&state==='play')m.a.forEach(playEv);
@@ -1015,7 +1036,7 @@ function sendWorld(){
   a.push(G.beam?1:0);if(G.beam)a.push(G.beam.t,G.beam.w*10);
   fast(a)}
 /* ゲストの機体の位置（ホストで受け取る） */
-function fromGuest(a){if(!G||!G.net||a[0]!==G.run)return;const q=G.ps[1].rm,s=a[1];if(q.s!==undefined&&((s-q.s)&32767)>16384)return;Object.assign(q,{s,x:clamp(a[2]/10,-99,W-60),y:clamp(a[3]/10,34,H-84),tilt:a[4]/100,vx:a[5]/100,vy:a[6]/100,f:a[7],n:0})}
+function fromGuest(a){if(!G||!G.net||a[0]!==G.run||a.length<8)return;const q=G.ps[1].rm,s=a[1];if(q.s!==undefined&&((s-q.s)&32767)>16384)return;Object.assign(q,{s,x:clamp(a[2]/10,-99,W-60),y:clamp(a[3]/10,34,H-84),tilt:a[4]/100,vx:a[5]/100,vy:a[6]/100,f:a[7],n:0})}
 /* ホストから届いた世界を当てはめる。届く間隔のむらは、時計を合わせて「今どこにあるはずか」まで進めて吸収する */
 function fromHost(a){
   if(!G||!G.guest||a[0]!==G.run||state==='over')return;let i=1;const n=()=>a[i++],n3=()=>n()+n()*3e4+n()*9e8,T=n3();if(T<=G.T)return;G.T=T;
@@ -1042,7 +1063,7 @@ function stepGuest(){
   for(const e of G.en){e.x+=e.dx;e.y+=e.dy;e.t++;e.flash=Math.max(0,e.flash-1)}for(const o of G.it){o.x+=o.dx;o.y+=o.dy;o.t++}
   const b=G.boss;if(b){b.x+=b.dx;b.y+=b.dy;b.t++;b.at++;if(b.dead)b.dead++;b.flash=Math.max(0,b.flash-1)}if(G.beam){G.beam.t++;beamAt()}
   updBolts();stepShots();stepHits();stepFx();
-  const p=G.p;if(G.t%2===0&&!p.dead)fast([G.run,G.sq=(G.sq||0)+1&32767,p.x*10,p.y*10,p.tilt*100,p.vx*100,p.vy*100,p.f?1:0])}
+  const p=G.p;if(p.dead){if(G.t%20===0)fast([G.run])}else if(G.t%2===0)fast([G.run,G.sq=(G.sq||0)+1&32767,p.x*10,p.y*10,p.tilt*100,p.vx*100,p.vy*100,p.f?1:0])}
 /* ============================================================ 描画 */
 const F=(z,w=800)=>`${w} ${z}px Oxanium,"Zen Kaku Gothic New",sans-serif`,FB=z=>`400 ${z}px "Dela Gothic One","Hiragino Sans",sans-serif`;
 function text(s,x,y,font,col='#fff',al='left',o=4){g.font=font;g.textAlign=al;g.lineJoin='round';if(o){g.strokeStyle='#12061acc';g.lineWidth=o;g.strokeText(s,x,y,W-24)}g.fillStyle=col;g.fillText(s,x,y,W-24)}
@@ -1218,7 +1239,8 @@ $('wMe').onclick=()=>toRow($('wList').querySelector('.me'),'center');
 $('wTabs').onclick=e=>{const b=e.target.closest('button');if(b){se('sel');showWorld(b.dataset.d)}};
 $('wBack').onclick=closeWorld;
 for(const i of[1,2,3]){$('wOpen'+i).hidden=PORTAL;$('wOpen'+i).onclick=e=>{e.stopPropagation();openWorld(dkey)}}
-function unpause(){if(G.net)for(const p of G.ps){p.inv=Math.max(p.inv,100);p.hold=100}setState('play')}   // オンラインでは再開の直後、2人とも少し無敵
+$('solo').onclick=()=>{const n=NET;if(n?.re){netOver(n);setState('play')}};
+function unpause(){if(NET?.re)return;if(G.net)for(const p of G.ps){p.inv=Math.max(p.inv,100);p.hold=100}setState('play')}   // オンラインでは再開の直後、2人とも少し無敵
 function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){unpause()}else return;if(G.net)tell({k:'pause',on:on?1:0})}   // オンラインでは2人とも止まる
 function toSelect(){netClose();lockLandscape();if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
 /* 言語の切り替え：HTMLの日本語を覚えておき、選んだ言語に置き換える */
@@ -1226,6 +1248,7 @@ const fixed=[];{const w=document.createTreeWalker($('root'),NodeFilter.SHOW_TEXT
 const LABEL=[['bPause','一時停止'],['cv','ゲーム画面']];
 function setLang(l,save){lang=l;if(save)store.set('lang',l);document.documentElement.lang=l;document.title=L('烏賊戦線');for(const[n,k]of fixed)n.data=L(k);for(const[id,k]of LABEL)$(id).setAttribute('aria-label',L(k));
   $('lang').textContent=JA()?'English':'日本語';$('lang').lang=JA()?'en':'ja';$('ver').innerHTML=`<b>Ver ${HISTORY[0][0]}</b>${L('変更履歴')}`;howTo();cards();
+  rejoinUI();
   $('logList').innerHTML=HISTORY.map(([v,d,a])=>`<article><div><h3>Ver ${v}</h3><time datetime="${d}">${d.replace(/-/g,'/')}</time></div><ul>${a.map(x=>`<li>${L(x)}</li>`).join('')}</ul></article>`).join('')}
 {const q=store.get('lang',null);setLang(q==='ja'||q==='en'?q:/^ja/i.test(navigator.language||'')?'ja':'en')}   // 初回は端末の言語。日本語以外は英語
 $('lang').onclick=e=>{e.stopPropagation();setLang(JA()?'en':'ja',1)};
