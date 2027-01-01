@@ -71,7 +71,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 @container(max-height:460px) and (min-width:560px){#select{gap:8px;padding-block:10px}.card{padding:9px 10px;gap:2px}.card small{font-size:13px;line-height:1.3}}
 </style>
 <style>
-#mode{display:flex;gap:6px}#mode button{padding:0 20px;border-radius:4px;background:#fff1}#mode button[aria-pressed=true]{background:var(--ink);color:#1c0a16}
+#mode{display:flex;flex-wrap:wrap;gap:6px}#mode button{padding:0 20px;border-radius:4px;background:#fff1}#mode button[aria-pressed=true]{background:var(--ink);color:#1c0a16}
 #join{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}#join div{display:flex;gap:6px}#join p{margin:0;font-weight:700}#join .go{font-size:17px;padding:0 20px}
 #jCode{width:9.5em;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#fff;color:#1c0a16;font:800 20px/1 var(--num);letter-spacing:.06em;text-transform:uppercase;-webkit-user-select:text;user-select:text}#jCode::placeholder{font:700 15px/1 var(--jp);letter-spacing:0;color:#6a5868}
 #room{align-content:safe center;justify-items:center;gap:16px;text-align:center}#room h2{margin:0;font:400 clamp(22px,3.4cqw,34px)/1.2 var(--big)}#room p{margin:0;max-width:34em;text-wrap:balance}
@@ -81,7 +81,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
 </style>
 <section class="screen shade" id="select" hidden>
   <div id="selHead"><h2>難易度を選んで出撃</h2><button class="sub" id="wOpen2">世界ランキング</button></div>
-  <div id="mode" role="group" hidden><button data-n="1">1人で遊ぶ</button><button data-n="2">2人で遊ぶ</button><button data-n="n">オンライン協力</button></div>
+  <div id="mode" role="group" hidden><button data-n="1">1人で遊ぶ</button><button data-n="2">2人で遊ぶ</button><button data-n="n">オンライン協力</button><button data-n="v">オンライン対戦</button></div>
   <form id="join" hidden><div><input id="jCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"><button class="go">参加する</button></div><p>部屋を作る人は、下の難易度を選ぶと合言葉が出ます</p></form>
   <div id="cards"></div>
   <div id="opts">
@@ -219,7 +219,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
-  ['1.13.2','2027-01-01',['オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから遊べる','オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示','離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
+  ['1.14','2027-01-01',['離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開','3ステージの得点を競う「オンライン対戦」を追加','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
   ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
   ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
@@ -254,9 +254,9 @@ const EN={
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
   '左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー':'The ship count now shows spare ships only. Losing your ship with none left ends the game',
   '1台のパソコンで同時に遊べる「2人で遊ぶ」を追加':'Added 2 Players mode: play together on one computer',
-  'オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから遊べる':'Online Co-op: reconnects automatically and continues if the connection drops','通信が切れました':'Connection lost','1人で続ける':'Continue solo',
-  'オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示':'Online Co-op: fewer unfair hits caused by lag, and ping shown at the end',
-  '離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）':'Added Online Co-op: play with a friend anywhere using a room code',
+  '通信が切れました':'Connection lost','1人で続ける':'Continue solo',
+  '離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開':'Added Online Co-op: play with a friend anywhere using a 6-character code, with automatic reconnect','3ステージの得点を競う「オンライン対戦」を追加':'Added Online Versus: a three-stage score battle',
+  'オンライン対戦':'Online Versus','ルール':'Rules','3ステージの得点勝負。やられても、得点を抜かれなければ勝ち':'Score battle over 3 stages. Even if shot down, you win if your score is not beaten','3ステージの得点勝負！':'3-stage score battle!','脱落！':'Out!','リード':'ahead','追う':'behind','同点':'Tied','勝ち！':'You win!','負け…':'You lose','引き分け':'Draw',
   'オンライン協力':'Online Co-op','参加する':'Join','部屋を作る人は、下の難易度を選ぶと合言葉が出ます':'To create a room, choose a difficulty below and share the code','やめる':'Cancel','合言葉を入れる':'Room code',
   '2台を直接つなぐため、相手にあなたのIPアドレスが伝わります。知っている人とだけ遊んでください':'Devices connect directly, so your partner can see your IP address. Only play with people you know',
   '合言葉を相手に伝えよう':'Share this code with your friend','招待リンクを送る':'Share invite link','合言葉をコピー':'Copy code','コピーしました':'Copied','部屋を準備しています…':'Preparing the room…','相手が参加するのを待っています':'Waiting for your friend to join','相手が見つかりました。つないでいます…':'Found your partner. Connecting…',
@@ -343,8 +343,8 @@ const TAU=Math.PI*2,rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(
 const TOUCH=matchMedia('(pointer:coarse)').matches,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem('ikasen_'+k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem('ikasen_'+k,JSON.stringify(v))}catch(e){}}};
 const mem={};                                   // 保存できない環境でも同じ回は順位を残す
-let two=false;                                  // 2人プレイか
-const scoreKey=d=>'scores_'+(d==='ai'?'ai2':d)+(two?'_2p':'');         // AIモードは得点計算を変えたので記録を分ける
+let two=false,vs=false;                                  // 2人プレイか
+const scoreKey=d=>'scores_'+(d==='ai'?'ai2':d)+(two?vs?'_vs':'_2p':'');         // AIモードは得点計算を変えたので記録を分ける
 const scoresOf=d=>mem[scoreKey(d)]||(mem[scoreKey(d)]=store.get(scoreKey(d),[]));
 
 /* ============================================================
@@ -667,12 +667,13 @@ function as(p,f){const q=G.p;G.p=p;try{return f()}finally{G.p=q}}
 /* 敵が狙う相手：飛んでいる中で一番近い機体 */
 function near(x,y){let t=null,m=1e9;for(const p of G.ps)if(!p.dead){const D=(p.x-x)**2+(p.y-y)**2;if(D<m){m=D;t=p}}return t||G.p}
 function revive(p){p.out=0;p.life=1;p.bombs=Math.max(1,p.bombs);p.dead=76;say(W/2,H*.3,(p.i+1)+'P '+L('復活！'),PCOL[p.i],26)}
-function newGame(k){const net=NET&&NET.ok?NET:null;if(net){net.ms=[];net.gaps=0}const guest=net&&!net.host;if(net){W=960;H=540;if(net.host)tell({k:'start',d:k,run:++runNo})}else if(mode==='n')setTwo(0);lockLandscape();if(two)ticket=null;else beginRun(k);dkey=k;if(!guest)store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
-  G={d,ai,two,net,on:!!net,guest,run:net?net.host?runNo:net.run:0,evq:[],T:-1,lt:0,eid:0,got:0,clearT:-999,gone:new Set,score:0,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
+function newGame(k){const net=NET&&NET.ok?NET:null;if(net){net.ms=[];net.gaps=0}const guest=net&&!net.host;if(net){W=960;H=540;if(net.host)tell({k:'start',d:k,run:++runNo,vs:vs?1:0})}else if(isNet())setTwo(0);lockLandscape();if(two)ticket=null;else beginRun(k);dkey=k;if(!guest)store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
+  G={d,ai,two,vs:!!net&&vs,net,on:!!net,guest,run:net?net.host?runNo:net.run:0,evq:[],T:-1,lt:0,eid:0,got:0,clearT:-999,gone:new Set,score:0,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
     ps:two?[mkShip(0,d),mkShip(1,d)]:[mkShip(0,d)],
     pb:[],eb:[],en:[],it:[],fx:[],tx:[],beam:null,bolts:[],groups:{},gid:0,nextLife:ai?50000:d.life>1?100000*d.mul:Infinity,over:0};
   if(net){const q=G.ps[guest?0:1];q.rm={x:q.x,y:q.y,vx:0,vy:0,tilt:0,f:0,n:0};if(!guest)q.ap=net.auto}
-  G.p=G.ps[guest?1:0];for(const k of['life','bombs','cur','auto','autoN','bombT'])Object.defineProperty(G,k,{get(){return this.p[k]},set(v){this.p[k]=v}});
+  const own=['life','bombs','cur','auto','autoN','bombT'];if(G.vs)for(const k of['score','combo','comboT','maxCombo','kills','nextLife','bonusPt']){own.push(k);for(const p of G.ps)p[k]=G[k]||0}
+  G.p=G.ps[guest?1:0];for(const k of own)Object.defineProperty(G,k,{get(){return this.p[k]},set(v){this.p[k]=v}});
   setState('play');music('s0')}
 const rank=()=>1+G.stage*.075+G.loop*.15;      // 1周の中でもステージごとに少しずつ強くなる
 const say=(x,y,s,c='#fff',z=20)=>{ev('s',x,y,s,c,z);G.tx.push({x,y,s,c,z,t:0})};
@@ -681,7 +682,7 @@ function boom(x,y,n,col,big=1){ev('b',x,y,n,col,big);for(let i=0;i<n;i++){const 
   G.fx.push({k:1,x,y,t:0,l:20*big**.5,r:46*big,c:'#fff'});if(G.fx.length>420)G.fx.splice(0,G.fx.length-420)}
 const addScore=n=>{
   if(G.ai){G.raw=(G.raw||0)+n*aiHandi();G.score=Math.round(AI.curve*Math.log(1+G.raw/AI.curve)/10)*10+(G.flat||0)}else G.score+=Math.round(n*G.d.mul/10)*10;
-  if(G.score>=G.nextLife){G.nextLife*=2.5;se('up');for(const p of G.ps)if(!p.out){p.life++;say(p.x,p.y-50,L('残機アップ'),'#ffd34d',24)}}};
+  if(G.score>=G.nextLife){G.nextLife*=2.5;se('up');for(const p of G.vs?[G.p]:G.ps)if(!p.out){p.life++;say(p.x,p.y-50,L('残機アップ'),'#ffd34d',24)}}};
 
 /* ----- AIモード：腕前の判定 ----- */
 function aiMix(L){const i=clamp(L|0,0,3),a=DIFF[AI.levels[i]],b=DIFF[AI.levels[i+1]],o={...DIFF.ai,keep:L<2?1:0};for(const k of['den','bs','fire','hp','boss','gap','drop','mul'])o[k]=lerp(a[k],b[k],L-i);return o}
@@ -716,7 +717,7 @@ function useBomb(){if(state!=='play'||!G||G.p.dead||G.bombs<=0||G.bombT>0||G.ove
 /* ----- 敵 ----- */
 const HP={yari:1,hotaru:2,snake:1,ninja:3,kou:14,ram:4,tako:18,rock:8,kurage:5,omu:16,moai:20,komo:4},PT={yari:100,hotaru:150,snake:100,ninja:300,kou:600,ram:250,tako:800,rock:200,kurage:300,omu:700,moai:900,komo:200},RAD={yari:17,hotaru:18,snake:17,ninja:18,kou:27,ram:19,tako:28,rock:28,kurage:22,omu:27,moai:32,komo:19};
 /* 2人プレイでは火力が上がるぶん、硬い敵とボスの体力を増やす */
-const TWO={hp:1.5,boss:1.75};
+const TWO={hp:1.5,boss:1.5};
 function spawn(k,x,y,o={}){const e={k,id:G.eid=G.eid+1&32767,x,y,y0:y,t:0,hp:HP[k]*G.d.hp*(G.two&&HP[k]>2?TWO.hp:1)*(k==='yari'||k==='snake'?1:rank()),r:RAD[k],vx:0,vy:0,flash:0,ph:rnd(TAU),cd:rnd(40,110),red:0,...o};G.en.push(e);return e}
 function wave(){
   const S=STAGES[G.stage],k=pick(S.waves),m=60,y=rnd(m+30,H-m-60),n=Math.round(lerp(4,7,clamp(G.d.den-.4,0,1))),q=++G.gid;
@@ -776,8 +777,9 @@ function hurt(e,n){if(e.dead||e.x>W+10)return;if(G.guest){e.flash=3;se('hit');re
 /* ----- ボス ----- */
 function startBoss(){const S=STAGES[G.stage],hp=900*bossK('hp')*G.d.boss*(1+G.stage*.24)*(S.tough||1)*(G.two?TWO.boss:1);
   G.boss={x:W+260,y:H/2,t:0,hp,max:hp,on:0,flash:0,s:[2.5,2.5,2.7,2.8,2.8,3,2.7,3.4][G.stage],kind:['yari','std','kou','std','yari','kou','moai','std'][G.stage],pal:S.pal,att:null,at:0,ai:0,vx:0,dead:0};G.phase='boss';music('boss')}
-function hurtBoss(n){const b=G.boss;if(!b.on||b.dead)return;if(G.guest){b.flash=2;se('hit');return}b.hp-=n*(G.ai?1+clamp(1-G.ai.L,0,2)*.3:1);b.flash=2;addScore(10*n);
-  if(b.hp<=0){b.dead=1;G.eb.length=0;G.beam=null;G.bolts=[];G.clearT=G.t;ev('c',G.t);G.combo+=10;G.comboT=200;addScore(10000*(1+G.stage*.5));music('');shake=14;se('big');hitstop=16;G.en.forEach(e=>e.hp=0)}else se('hit')}
+function hurtBoss(n){const b=G.boss;if(!b.on||b.dead)return;if(G.guest){b.flash=2;se('hit');return}b.hp-=n*(G.ai?1+clamp(1-G.ai.L,0,2)*.3:1);b.flash=2;addScore(10*n);if(G.vs)(b.dm??=[0,0])[G.p.i]+=n;
+  if(b.hp<=0){b.dead=1;G.eb.length=0;G.beam=null;G.bolts=[];G.clearT=G.t;ev('c',G.t);G.combo+=10;G.comboT=200;{const v=10000*(1+G.stage*.5);if(G.vs){const t=b.dm[0]+b.dm[1];G.ps.forEach((p,i)=>as(p,()=>{const n=Math.round(v*b.dm[i]/t);addScore(n);say(p.x,p.y-60,'+'+(Math.round(n*G.d.mul/10)*10).toLocaleString(),PCOL[i],24)}))}else addScore(v)}   // 対戦では与えたダメージの割合で分ける
+    music('');shake=14;se('big');hitstop=16;G.en.forEach(e=>e.hp=0)}else se('hit')}
 function updBoss(){
   const b=G.boss,S=STAGES[G.stage],d=G.d,r=rank();b.t++;b.flash=Math.max(0,b.flash-1);
   if(b.dead){b.dead++;b.x+=.4;b.y+=.5;if(b.dead%7===0&&b.dead<120){boom(b.x+rnd(-90,90),b.y+rnd(-80,80),14,S.pal[0],1.3);se('boom');shake=7}
@@ -829,7 +831,7 @@ function die(){const p=G.p;if(p.inv>0||p.dead||G.over)return;if(G.guest){p.inv=p
   if(!G.d.keep)for(const k of['speed','missile','wide','laser','drone'])if(p.lv[k]>(k==='speed'?1:0)){p.lv[k]--;if(k==='drone')p.dr.pop()}
   if(p.mode==='laser'&&!p.lv.laser)p.mode='wide';
   for(let i=0;i<2;i++)drop(p.x+120+i*50,clamp(p.y+rnd(-60,60),60,H-90));if(G.life<=0&&!mate&&G.ai&&G.ai.L<1&&(G.ai.res=(G.ai.res||0)+1)<=AI.rescue){G.life=1;p.sh=3;se('up');say(W/2,H*.4,L('AIの救援！ 残機とシールドを補給'),'#8dffb0',26)}   // 苦戦中は rescue 回まで復活
-  if(G.life<=0){p.out=1;if(mate)say(W/2,H*.3,(p.i+1)+'P '+L('次のボスを倒すと復活'),PCOL[p.i],24);else{G.over=1;music('')}}}
+  if(G.life<=0){p.out=1;if(mate)say(W/2,H*.3,(p.i+1)+'P '+L(G.vs?'脱落！':'次のボスを倒すと復活'),PCOL[p.i],24);else{G.over=1;music('')}}}
 function pad(n){let k=0;for(const q of navigator.getGamepads?.()||[])if(q&&k++===n){const b=i=>q.buttons[i]?.pressed,x=q.axes[0]||0,y=q.axes[1]||0;return{x:(Math.abs(x)>.2?x:0)+(b(15)?1:0)-(b(14)?1:0),y:(Math.abs(y)>.2?y:0)+(b(13)?1:0)-(b(12)?1:0),f:b(0)||b(7),p:b(2)||b(1),m:b(3)||b(5)}}return null}
 /* 1機ぶんの操作を読む：x,y=移動  f=撃つ  p=強化  m=ボム（p と m は押した瞬間だけ効く） */
 function readInput(p){
@@ -858,23 +860,24 @@ function updShip(){
 function step(){
   if(G.guest)return stepGuest();
   if(hitstop>0){hitstop--;if(!G.on)return}
-  G.t++;const S=STAGES[G.stage];G.scroll+=G.phase==='boss'?1.5:G.phase==='clear'?5:2.3;for(const p of G.ps)p.bombT=Math.max(0,p.bombT-1);if(G.comboT>0&&--G.comboT===0)G.combo=0;
+  G.t++;const S=STAGES[G.stage];G.scroll+=G.phase==='boss'?1.5:G.phase==='clear'?5:2.3;for(const p of G.ps)p.bombT=Math.max(0,p.bombT-1);for(const p of G.vs?G.ps:[G.p])as(p,()=>{if(G.comboT>0&&--G.comboT===0)G.combo=0});
   aiTick();for(const p of G.ps)as(p,updShip);G.pt++;
   if(G.phase==='intro'){if(G.pt>130){G.phase='run';G.pt=0}}
   else if(G.phase==='run'){G.prog+=1/3300;if(--G.nextWave<=0&&G.prog<.97){wave();G.nextWave=rnd(78,112)*G.d.gap/Math.min(rank(),1.8)**.5}
     if(G.prog>=1&&G.en.length<2){G.phase='warn';G.pt=0;music('');se('warn')}}
   else if(G.phase==='warn'){if(G.pt===120)startBoss()}
-  else if(G.phase==='clear'){if(G.pt===20){se('clear');G.bonus=G.ps.reduce((n,p)=>n+(p.out?0:p.life*1000+p.bombs*500),0);const s0=G.score;addScore(G.bonus);G.bonusPt=G.score-s0;for(const p of G.ps)if(p.out&&!p.gone)revive(p)}
-    if(G.pt>270){if(++G.stage>=STAGES.length){G.stage=0;G.loop++;G.d=withLoop(G.ai?aiMix(G.ai.L):DIFF[dkey],G.loop)}G.phase='intro';G.pt=0;G.prog=0;G.nextWave=60;G.scroll=0;music(STAGES[G.stage].bgm||'s'+G.stage)}}
+  else if(G.phase==='clear'){if(G.pt===20){se('clear');if(G.vs)for(const p of G.ps)as(p,()=>{const s0=p.score;if(!p.out)addScore(p.life*1000+p.bombs*500);p.bonusPt=p.score-s0});else{G.bonus=G.ps.reduce((n,p)=>n+(p.out?0:p.life*1000+p.bombs*500),0);const s0=G.score;addScore(G.bonus);G.bonusPt=G.score-s0;for(const p of G.ps)if(p.out&&!p.gone)revive(p)}}
+    if(G.pt>270&&G.vs&&G.stage>=VS_END-1){if(!G.over){G.over=1;music('')}}else if(G.pt>270){if(++G.stage>=STAGES.length){G.stage=0;G.loop++;G.d=withLoop(G.ai?aiMix(G.ai.L):DIFF[dkey],G.loop)}G.phase='intro';G.pt=0;G.prog=0;G.nextWave=60;G.scroll=0;music(STAGES[G.stage].bgm||'s'+G.stage)}}
   if(G.boss){eSpd=bossK('speed');updBoss();eSpd=1}updBolts();
-  for(const e of G.en){if(!updEnemy(e)){e.dead=1;if(e.k!=='rock')aiNote('miss')}else if(e.hp<=0&&!e.dead)kill(e)}
+  for(const e of G.en){if(!updEnemy(e)){e.dead=1;if(e.k!=='rock')aiNote('miss')}else if(e.hp<=0&&!e.dead)as(G.vs?G.ps.find(p=>!p.out&&p.i===e.id%2)||G.ps.find(p=>!p.out)||G.p:G.p,()=>kill(e))}
   stepShots();stepHits();stepItems();stepFx();
+  if(G.vs&&!G.over){const[a,b]=G.ps;if(a.out&&b.score>a.score||b.out&&a.score>b.score){G.over=1;music('')}}   // 残った側が上回ったら決着
   if(G.net)sendWorld();
   if(G.over&&++G.over>130)gameOver();
 }
 /* 自弾 */
 function stepShots(){
-  for(const b of G.pb){
+  const me=G.p;for(const b of G.pb){if(G.vs)G.p=G.ps[b.o||0];   // 対戦では、撃った人に得点が入る
     if(b.k==='m'){b.t++;let tg=null,bd=1e9;for(const e of G.en)if(e.x>b.x-30&&e.x<W){const D=(e.x-b.x)**2+(e.y-b.y)**2*1.5;if(D<bd){bd=D;tg=e}}if(!tg&&G.boss&&G.boss.on&&!G.boss.dead)tg=G.boss;
       const v=Math.min(4+b.t*.35,13);if(b.t>8){const a=tg?Math.atan2(tg.y-b.y,tg.x-b.x):0,c=Math.atan2(b.vy,b.vx);let df=((a-c+Math.PI*3)%TAU)-Math.PI;const na=c+clamp(df,-.13,.13);b.vx=Math.cos(na)*v;b.vy=Math.sin(na)*v}if(b.t%2)G.fx.push({k:0,x:b.x-8,y:b.y,vx:-1,vy:0,t:0,l:14,r:6,c:'#ffb02e'})}
     b.x+=b.vx;b.y+=b.vy;if(b.x>W+60||b.y<-30||b.y>H+30||b.t>200){b.dead=1;continue}
@@ -882,6 +885,7 @@ function stepShots(){
     for(const e of G.en){if(e.dead||Math.abs(e.y-b.y)>e.r*(e.s||1)+br||Math.abs(e.x-b.x)>e.r*(e.s||1)+bl)continue;if(b.hit){if(b.hit.has(e))continue;b.hit.add(e);hurt(e,b.d)}else{hurt(e,b.d);b.dead=1}G.fx.push({k:0,x:e.x-e.r*.6,y:b.y,vx:-2,vy:rnd(-2,2),t:0,l:9,r:8,c:'#ffe28a'});if(b.dead)break}
     const B=G.boss;if(!b.dead&&B&&B.on&&!B.dead){const q=B.s,dx=b.x-(B.x+8*q),dy=b.y-B.y;if((dx/((B.kind==='moai'?27:38)*q))**2+((dy+(B.kind==='moai'?12*q:0))/((B.kind==='moai'?44:B.kind==='kou'?24:17)*q+br))**2<1&&!(b.hit&&b.hit.has(B))){hurtBoss(b.d);if(b.hit)b.hit.add(B);else b.dead=1;G.fx.push({k:0,x:b.x,y:b.y,vx:-2,vy:rnd(-3,3),t:0,l:10,r:10,c:'#ffe28a'})}}
   }
+  G.p=me;
 }
 /* 敵弾・体当たり */
 function stepHits(){
@@ -892,7 +896,7 @@ function stepHits(){
 /* アイテム */
 function stepItems(){
   for(const i of G.it){i.t++;const p=near(i.x,i.y),dx=p.x-i.x,dy=p.y-i.y,D=Math.hypot(dx,dy);if(!p.dead&&(D<130||G.phase==='clear')){i.x+=dx/D*7;i.y+=dy/D*7}else{i.x+=i.vx;i.y=clamp(i.y+i.vy*.6,40,H-90)}
-    if(!p.dead&&D<34)as(p,()=>{i.dead=1;if(i.k==='cap')getCap();else if(i.k==='bomb'){G.bombs=Math.min(9,G.bombs+1);se('up');say(p.x,p.y-44,L('ボム +1'),'#8fc2ff',22)}else{const q=G.ps.find(q=>q.out&&!q.gone);se('up');if(q)revive(q);else{G.life++;say(p.x,p.y-44,L('残機アップ'),'#8dffb0',24)}}});if(i.x<-30)i.dead=1}
+    if(!p.dead&&D<34)as(p,()=>{i.dead=1;if(i.k==='cap')getCap();else if(i.k==='bomb'){G.bombs=Math.min(9,G.bombs+1);se('up');say(p.x,p.y-44,L('ボム +1'),'#8fc2ff',22)}else{const q=!G.vs&&G.ps.find(q=>q.out&&!q.gone);se('up');if(q)revive(q);else{G.life++;say(p.x,p.y-44,L('残機アップ'),'#8dffb0',24)}}});if(i.x<-30)i.dead=1}
 }
 function stepFx(){
   for(const k of['en','pb','eb','it'])G[k]=G[k].filter(o=>!o.dead);
@@ -904,7 +908,7 @@ function stepFx(){
    ・敵・ボス・得点は部屋を作った側（ホスト）が動かし、1秒に20回、世界の様子をゲスト（2P）へ送る
    ・自機は自分の端末で動かす。ゲストの被弾もゲスト側で判定するので、見えている弾に当たったときだけやられる
    ============================================================ */
-const NET_V=2,ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_V=3,ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let NET=null,runNo=0;                           // NET={host,code,sig,pc,r:確実な通信路,u:速い通信路,ok}
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(v=>ABC[v%32]).join('');
 const cleanCode=s=>[...s.normalize('NFKC').toUpperCase()].filter(c=>ABC.includes(c)).join('').slice(0,6);
@@ -978,7 +982,7 @@ function netReady(n){n.ok=1;n.sig?.close();n.sig=null;clearInterval(n.timer);cle
 function netClose(){const n=NET;if(!n)return;tell({k:'bye'});if(n.re)n.sig?.send({k:'end',id:n.host?n.gid:n.id});NET=null;for(const k of['timer','stat','dog'])clearInterval(n[k]);clearTimeout(n.again);clearInterval(n.tick);n.sig?.close();const pc=n.pc;if(pc)setTimeout(()=>{try{pc.close()}catch(e){}},n.ok?200:0);n.ok=0;rejoinUI()}
 /* 予期せず切れたとき：2人とも止めて、同じ合言葉で自動でつなぎ直す */
 const RETRY=60;
-function rejoinUI(){const n=NET,on=!!n?.re;$('pHead').textContent=L(on?'通信が切れました':'ひと休み');$('pNet').hidden=!on;$('resume').hidden=on;$('solo').hidden=!(on&&n.host&&G&&!G.ps[0].out);if(on){const t=Math.max(0,RETRY-Math.floor((Date.now()-n.re)/1000));$('pNet').textContent=JA()?`相手とつなぎ直しています… あと${t}秒`:`Reconnecting to your partner… ${t}s`}}
+function rejoinUI(){const n=NET,on=!!n?.re;$('pHead').textContent=L(on?'通信が切れました':'ひと休み');$('pNet').hidden=!on;$('resume').hidden=on;$('solo').hidden=!(on&&n.host&&G&&!G.vs&&!G.ps[0].out);if(on){const t=Math.max(0,RETRY-Math.floor((Date.now()-n.re)/1000));$('pNet').textContent=JA()?`相手とつなぎ直しています… あと${t}秒`:`Reconnecting to your partner… ${t}s`}}
 function netLost(n){
   if(NET!==n)return;if(n.re||!G||!G.net||G.over||state!=='play'&&state!=='pause')return netOver(n);
   n.ok=0;n.re=Date.now();clearInterval(n.stat);clearInterval(n.dog);drop1(n);if(state==='play')setState('pause');rejoinUI();
@@ -989,7 +993,7 @@ function netBack(n){netReady(n);n.re=0;clearInterval(n.tick);rejoinUI();if(docum
 function netOver(n){
   if(NET!==n)return;netClose();
   if(state==='over'||state==='world'){$('netMsg').textContent=L('相手との接続が切れました');return}
-  if(n.host&&G&&!G.over&&!G.ps[0].out){const p=G.ps[1];p.out=p.dead=p.gone=1;p.life=0;G.net=null;say(W/2,H*.3,L('相手との接続が切れました。1人で続けます'),'#ffd34d',24)}   // ホストは1人で続けられる
+  if(n.host&&G&&!G.vs&&!G.over&&!G.ps[0].out){const p=G.ps[1];p.out=p.dead=p.gone=1;p.life=0;G.net=null;say(W/2,H*.3,L('相手との接続が切れました。1人で続けます'),'#ffd34d',24)}   // ホストは1人で続けられる
   else netFail('相手との接続が切れました')}
 /* 確実な通信路で届いた知らせ */
 function hear(n,m){
@@ -1000,15 +1004,15 @@ function hear(n,m){
     else if(m.k==='again'&&(state==='over'||state==='world'))newGame(dkey);
     else if(G&&G.net&&state==='play'){const p=G.ps[1];if(m.k==='pow')as(p,usePow);else if(m.k==='bomb')as(p,useBomb);else if(m.k==='hit')guestHit(p)}}
   else if(m.k==='back'&&n.re){if(!G||m.run!==G.run)return netOver(n);if(m.m!==want)music(m.m);netBack(n)}
-  else if(m.k==='start'&&Object.hasOwn(DIFF,m.d)){if(!n.ok)netReady(n);n.run=m.run|0;newGame(m.d)}
+  else if(m.k==='start'&&Object.hasOwn(DIFF,m.d)){if(!n.ok)netReady(n);n.run=m.run|0;setMode(m.vs?'v':'n');newGame(m.d)}
   else if(G&&G.guest){
     if(m.k==='ev'&&state==='play')m.a.forEach(playEv);
-    else if(m.k==='over'&&(state==='play'||state==='pause')){for(const k of['score','kills','maxCombo','stage','loop'])G[k]=m[k]|0;G.stage=clamp(G.stage,0,STAGES.length-1);gameOver()}}}
+    else if(m.k==='over'&&(state==='play'||state==='pause')){for(const k of['score','kills','maxCombo','stage','loop'])G[k]=m[k]|0;if(G.vs&&m.ps)G.ps.forEach((p,i)=>{[p.score,p.kills,p.maxCombo]=m.ps[i].map(v=>v|0)});G.stage=clamp(G.stage,0,STAGES.length-1);gameOver()}}}
 /* 終わったときに出す通信の記録 */
 function netNote(){const m=NET?.ms;if(!G.on||!m?.length)return'';const a=Math.round(m.reduce((x,y)=>x+y,0)/m.length),b=Math.max(...m),c=NET.gaps;return JA()?`（通信 平均${a} ms・最大${b} ms${G.guest?`・途切れ${c}回`:''}）`:` (Ping avg ${a} ms, max ${b} ms${G.guest?`, ${c} gaps`:''})`}
 function guestHit(p){if(p.dead||p.inv>0||G.over||G.t-G.clearT<40)return;   // ボムなどで弾が消えた直後に届いた被弾は、行き違いなので数えない
   let t=null,m=70*70;for(const b of G.eb){const D=(b.x-p.x)**2+(b.y-p.y)**2;if(D<m){m=D;t=b}}if(t)t.dead=1;
-  as(p,die);for(const e of G.en)if(!e.dead&&(e.x-p.x)**2+(e.y-p.y)**2<(e.r*(e.s||1)+30)**2){hurt(e,20);break}}
+  as(p,()=>{die();for(const e of G.en)if(!e.dead&&(e.x-p.x)**2+(e.y-p.y)**2<(e.r*(e.s||1)+30)**2){hurt(e,20);break}})}
 /* 爆発・音・文字・曲は「できごと」として送り、ゲスト側で同じものを出す */
 const ev=(...a)=>{if(G&&G.net&&!G.guest)G.evq.push(a.map(v=>typeof v==='number'?Math.round(v*100)/100:v))};
 const SHAKE={bomb:[16,.85],big:[16,0],dead:[18,.5]};
@@ -1017,7 +1021,7 @@ function playEv([k,...a]){
   else if(k==='k'){G.gone.add(a[0]);if(G.gone.size>300)G.gone.delete(G.gone.values().next().value);G.en=G.en.filter(e=>e.id!==a[0])}
   else if(k==='b')boom(a[0],a[1],Math.min(a[2],90),a[3],a[4]);else if(k==='s')say(a[0],a[1],trans(String(a[2])),a[3],a[4]);else if(k==='r')ring(...a);else if(k==='m')music(a[0]);
   else if(k==='e'){se0(a[0]);const s=SHAKE[a[0]];if(s){shake=s[0];flash=Math.max(flash,CALM?s[1]*.3:s[1])}}}
-const SAID=['残機アップ','AIが敵を強くした','AIが手加減している','ハンデ','編隊撃破','全強化ずみ','ボム +1','AIの救援！ 残機とシールドを補給','次のボスを倒すと復活','復活！',...POW.map(o=>o.name)];
+const SAID=['残機アップ','AIが敵を強くした','AIが手加減している','ハンデ','編隊撃破','全強化ずみ','ボム +1','AIの救援！ 残機とシールドを補給','次のボスを倒すと復活','復活！','脱落！',...POW.map(o=>o.name)];
 const trans=s=>{for(const k of SAID)if(EN[k]){const[a,b]=JA()?[EN[k],k]:[k,EN[k]];if(s.includes(a))return s.replace(a,b)}return s};   // 2人の言語が違っても、自分の言語で出す
 /* ----- 世界の様子を数字の列にして送る（ホスト） ----- */
 const PHASE=['intro','run','warn','boss','clear'],EK=Object.keys(HP),BC=['a','b','c','s','h'],IK=['cap','bomb','life'],BK=['yari','std','kou','moai'],big3=v=>[v%3e4,Math.floor(v/3e4)%3e4,Math.floor(v/9e8)];
@@ -1027,7 +1031,7 @@ function sendWorld(){
   if(G.evq.length){tell({k:'ev',a:G.evq});G.evq=[]}
   if(G.t%3)return;
   const a=[G.run,...big3(G.t),G.stage,G.loop,PHASE.indexOf(G.phase),G.pt,G.prog*1e4,...big3(G.score),...big3(G.bonusPt||0),...big3(G.kills),G.combo,G.maxCombo,G.ai?G.ai.L*100:0,G.ai?G.ai.avg*100:0,G.over?1:0];
-  for(const p of G.ps)a.push(p.x*10,p.y*10,p.tilt*100,(p.vx||0)*100,(p.vy||0)*100,p.dead,p.out,p.inv,p.sh,p.cur,p.life,p.bombs,p.mode==='laser'?1:0,p.f?1:0,...POW.map(o=>p.lv[o.id]));
+  for(const p of G.ps)a.push(p.x*10,p.y*10,p.tilt*100,(p.vx||0)*100,(p.vy||0)*100,p.dead,p.out,p.inv,p.sh,p.cur,p.life,p.bombs,p.mode==='laser'?1:0,p.f?1:0,...POW.map(o=>p.lv[o.id]),...(G.vs?[...big3(p.score),p.combo,...big3(p.bonusPt)]:[]));
   a.push(G.eb.length);for(const q of G.eb){const acc=q.ax||q.ay;a.push(q.x*10,q.y*10,q.vx*500,q.vy*500,BC.indexOf(q.c)|Math.round(q.s*20)<<3|(acc?1024:0),q.t%3e4);if(acc)a.push((q.ax||0)*5000,(q.ay||0)*5000)}
   a.push(G.en.length);for(const e of G.en)a.push(e.id,EK.indexOf(e.k),e.x*10,e.y*10,e.dx*100,e.dy*100,e.t%3e4,e.ph*100,(e.red?1:0)|(e.go?2:0),e.m||0,e.w||0,(e.vy||0)*100,(e.s||0)*100,(e.spin||0)*1e4,e.img||0);
   a.push(G.it.length);for(const i of G.it)a.push(i.x*10,i.y*10,i.dx*100,i.dy*100,IK.indexOf(i.k),i.t);
@@ -1043,7 +1047,7 @@ function fromHost(a){
   if(G.lt-G.got>12){G.p.hold=Math.max(G.p.hold||0,30);if(G.got&&NET)NET.gaps++}G.got=G.lt;   // 0.2秒以上途切れたら、急に現れた弾で即やられないよう少し無敵
   const d=T-G.lt;if(G.off===undefined||Math.abs(d-G.off)>30)G.off=d;else G.off+=(d-G.off)*.1;const k=clamp(G.lt+G.off-T,-3,12);
   const st=clamp(n(),0,STAGES.length-1);if(st!==G.stage){G.stage=st;G.scroll=0}G.loop=n();G.phase=PHASE[n()];G.pt=Math.round(n()+Math.max(0,k));G.prog=n()/1e4;G.score=n3();G.bonusPt=n3();G.kills=n3();G.combo=n();G.maxCombo=n();const aL=n()/100,av=n()/100;if(G.ai){G.ai.L=aL;G.ai.avg=av}G.over=n();
-  for(const p of G.ps){const x=n()/10,y=n()/10,tilt=n()/100,vx=n()/100,vy=n()/100,was=p.dead;p.dead=n();p.out=n();p.inv=Math.max(n(),p.hold||0);p.sh=n();p.cur=n();p.life=n();p.bombs=n();p.mode=n()?'laser':'wide';const f=n();for(const o of POW)p.lv[o.id]=n();
+  for(const p of G.ps){const x=n()/10,y=n()/10,tilt=n()/100,vx=n()/100,vy=n()/100,was=p.dead;p.dead=n();p.out=n();p.inv=Math.max(n(),p.hold||0);p.sh=n();p.cur=n();p.life=n();p.bombs=n();p.mode=n()?'laser':'wide';const f=n();for(const o of POW)p.lv[o.id]=n();if(G.vs){p.score=n3();p.combo=n();p.bonusPt=n3()}
     while(p.dr.length<p.lv.drone)p.dr.push({x:p.x,y:p.y});p.dr.length=p.lv.drone;
     if(p.rm)Object.assign(p.rm,{x:x+vx*k,y:y+vy*k,tilt,vx,vy,f,n:0});
     if(was&&!p.dead){if(p.rm){p.x=p.rm.x;p.y=p.rm.y}else{p.x=-60;p.y=H*.62;p.enter=1;drag.dx=drag.dy=0}}}
@@ -1120,14 +1124,14 @@ function drawBoss(b){
 }
 function hud(S){
   const p=G.p,sm=W<760;g.save();g.translate(IL,0);
-  text(G.score.toLocaleString(),18,36,F(30));text(L('最高')+' '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
+  text(G.score.toLocaleString(),18,36,F(30));if(G.vs){const df=G.score-G.ps[G.guest?0:1].score;text(df?(df>0?'+':'−')+Math.abs(df).toLocaleString()+' '+L(df>0?'リード':'追う'):L('同点'),19,58,F(16),df>=0?'#8dffb0':'#ff9d85')}else text(L('最高')+' '+Math.max(G.score,scoresOf(dkey)[0]||0).toLocaleString(),19,58,F(15,700),'#ffe9c9');
   // 残機・ボム。残機は予備の機体の数（G.life は今飛んでいる機体を含むので1を引く。撃墜されて次が出るまでは予備のまま）
-  if(G.two)G.ps.forEach((p,i)=>{const y=82+i*25,n=p.out?0:Math.max(0,p.dead?p.life:p.life-1);text(i+1+'P',18,y,F(16),PCOL[i]);if(p.out)text(p.gone?'–':L('次のボスを倒すと復活'),48,y,F(14,700),'#ff8f6b');
-    else{g.drawImage(SHIPS[i],44,y-16,36,19.5);text('×'+n,84,y,F(16));g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(130,y-6,7,0,TAU);g.fill();g.stroke();text('×'+p.bombs,142,y,F(16))}});
+  if(G.two)G.ps.forEach((p,i)=>{const y=82+i*25,n=p.out?0:Math.max(0,p.dead?p.life:p.life-1);text(i+1+'P',18,y,F(16),PCOL[i]);if(p.out)text(p.gone?'–':L(G.vs?'脱落！':'次のボスを倒すと復活'),48,y,F(14,700),'#ff8f6b');
+    else{g.drawImage(SHIPS[i],44,y-16,36,19.5);text('×'+n,84,y,F(16));g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(130,y-6,7,0,TAU);g.fill();g.stroke();text('×'+p.bombs,142,y,F(16))}if(G.vs)text(p.score.toLocaleString(),184,y,F(16),PCOL[i])});
   else{const spare=Math.max(0,p.dead?G.life:G.life-1),n=Math.min(spare,8);if(!spare)text(L('残機なし'),18,82,F(16,700),'#ff8f6b');for(let i=0;i<n;i++)g.drawImage(SHIP,14+i*30,66,36,19.5);for(let i=0;i<G.bombs;i++){g.fillStyle='#3f7bff';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(27+i*21,101,7,0,TAU);g.fill();g.stroke()}}
   if(G.combo>2)text(G.combo+' '+L('コンボ'),18,140,F(22+Math.min(G.combo,40)*.2),'#ffd34d');g.restore();
   // 右上：難易度・ステージ
-  const R=W-64/Math.max(cssScale,.6)-6-IR;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${STAGES.length}`,R,52,F(16,700),'#fff','right');
+  const R=W-64/Math.max(cssScale,.6)-6-IR;text(L(G.d.name),R,30,F(18),G.d.col,'right');text(`${stageText(G.stage,G.loop)} / ${G.vs?VS_END:STAGES.length}`,R,52,F(16,700),'#fff','right');
   if(G.ai)for(let i=0;i<5;i++){const x=R-88+i*18,f=clamp(G.ai.L*1.25-i,i?0:.12,1);g.fillStyle='#12061acc';g.fillRect(x-1,60,17,9);g.fillStyle=['#6fe3c1','#a6e35a','#ffd34d','#ff9a4d','#ff6f78'][i];g.fillRect(x,61,15*f,7)}
   if(G.ai)text(L('ハンデ')+' ×'+aiHandi().toFixed(1),R,88,F(14,700),'#d6c6ff','right');
   if(G.net&&NET&&NET.rtt)text(NET.rtt+' ms',R,G.ai?108:74,F(13,700),NET.rtt<120?'#8dffb0':NET.rtt<220?'#ffd34d':'#ff8f6b','right');
@@ -1144,7 +1148,7 @@ function hud(S){
   if(G.cur>=0&&!autoPow&&canUp(G.cur)&&!TOUCH)text(L('Xキーで強化'),gx+cw*(G.cur+.5),gy-8,F(16),'#ffd34d','center');}
   // 告知
   const a=G.pt;
-  if(G.phase==='intro'){const k=clamp(a/14,0,1)*clamp((130-a)/18,0,1);g.globalAlpha=k;g.fillStyle='#ff4a2b';g.beginPath();const y=H*.36;g.moveTo(0,y);g.lineTo(W,y-26);g.lineTo(W,y+88);g.lineTo(0,y+114);g.fill();text(stageText(G.stage,G.loop)+(G.loop?(JA()?'　敵が強くなっている':': enemies are stronger'):''),W/2,y+30,F(20),'#fff','center',0);text(L(S.name),W/2+(1-k)*60,y+76,FB(Math.min(46,W/11)),'#fff','center',0);if(G.on&&!G.stage&&!G.loop){text(L(G.guest?'あなたは2P（青）':'あなたは1P（赤）'),W/2,y+152,F(24),PCOL[G.guest?1:0],'center');text(L(TOUCH?'なぞって移動　ボムで弾を消す':'矢印で移動　X 強化　C ボム　P 一時停止'),W/2,y+184,F(18,700),'#fff','center')}else if(G.two&&!G.stage&&!G.loop){text(L('1P：WASD で移動　G 強化　H ボム'),W/2,y+150,F(20,700),PCOL[0],'center');text(L('2P：矢印で移動　. 強化　/ ボム'),W/2,y+180,F(20,700),PCOL[1],'center')}else if(PORTAL&&!G.stage&&!G.loop)text(L(TOUCH?'なぞって移動　ボムで弾を消す':'矢印で移動　X 強化　C ボム　P 一時停止'),W/2,y+150,F(20,700),'#fff','center');g.globalAlpha=1}
+  if(G.phase==='intro'){const k=clamp(a/14,0,1)*clamp((130-a)/18,0,1);g.globalAlpha=k;g.fillStyle='#ff4a2b';g.beginPath();const y=H*.36;g.moveTo(0,y);g.lineTo(W,y-26);g.lineTo(W,y+88);g.lineTo(0,y+114);g.fill();text(stageText(G.stage,G.loop)+(G.loop?(JA()?'　敵が強くなっている':': enemies are stronger'):''),W/2,y+30,F(20),'#fff','center',0);text(L(S.name),W/2+(1-k)*60,y+76,FB(Math.min(46,W/11)),'#fff','center',0);if(G.on&&!G.stage&&!G.loop){text(L(G.guest?'あなたは2P（青）':'あなたは1P（赤）')+(G.vs?'　'+L('3ステージの得点勝負！'):''),W/2,y+152,F(24),PCOL[G.guest?1:0],'center');text(L(TOUCH?'なぞって移動　ボムで弾を消す':'矢印で移動　X 強化　C ボム　P 一時停止'),W/2,y+184,F(18,700),'#fff','center')}else if(G.two&&!G.stage&&!G.loop){text(L('1P：WASD で移動　G 強化　H ボム'),W/2,y+150,F(20,700),PCOL[0],'center');text(L('2P：矢印で移動　. 強化　/ ボム'),W/2,y+180,F(20,700),PCOL[1],'center')}else if(PORTAL&&!G.stage&&!G.loop)text(L(TOUCH?'なぞって移動　ボムで弾を消す':'矢印で移動　X 強化　C ボム　P 一時停止'),W/2,y+150,F(20,700),'#fff','center');g.globalAlpha=1}
   if(G.phase==='warn'){const y=H*.4;g.fillStyle=`rgba(190,10,20,${.18+.14*Math.sin(a*.16)})`;g.fillRect(0,0,W,H);g.fillStyle='#ffd34d';g.fillRect(0,y-20,W,104);g.fillStyle='#1c0a16';for(const yy of[y-20,y+70])for(let x=-40-(a*2%40);x<W;x+=40){g.beginPath();g.moveTo(x,yy+14);g.lineTo(x+14,yy);g.lineTo(x+34,yy);g.lineTo(x+20,yy+14);g.fill()}text(L('巨大イカ接近　')+L(S.boss),W/2,y+48,FB(Math.min(40,W/19)),'#1c0a16','center',0)}
   if(G.phase==='clear'&&a>20){const k=clamp((a-20)/16,0,1);g.globalAlpha=k*clamp((270-a)/20,0,1);text(L(G.stage===STAGES.length-1?'地球は守られた！':'ステージクリア'),W/2,H*.42,FB(Math.min(60,W/11)),'#ffd34d','center',8);text(`${L('残機とボムのボーナス')}  +${(G.bonusPt||0).toLocaleString()}`,W/2,H*.42+42,F(22),'#fff','center');if(G.stage===STAGES.length-1)text(JA()?`だがイカはまだ来る。${G.loop+2}周目は敵がさらに強くなる`:`But the squid return. Loop ${G.loop+2} will be tougher`,W/2,H*.42+76,F(19,700),'#fff','center');g.globalAlpha=1}
 }
@@ -1166,16 +1170,19 @@ function titleArt(){
 }
 /* ============================================================ 画面の切り替え・入力 */
 function setState(s){state=s;for(const k of['title','log','guide','world','select','room','pause','over'])$(k).hidden=s!==k;const pl=s==='play';$('bPause').hidden=!pl;$('pad').hidden=!(pl&&TOUCH);$('bPow').hidden=autoPow;drag.id=null;for(const k in keys)keys[k]=0;resize();if(s==='select')cards();const f={title:'toSelect',log:'logBack',guide:'gBack',world:'wBack',pause:'resume',over:'again',room:'rmBack'}[s];if(f&&!TOUCH)$(f).focus({preventScroll:true});else if(s==='select'&&!TOUCH)document.querySelector(`[data-d=${dkey}]`)?.focus({preventScroll:true});else document.activeElement?.blur?.()}
-function cards(){$('cards').innerHTML=Object.entries(DIFF).map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${L(d.name)}</b><i aria-label="${L('難しさ')}${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${L(d.note)}</small><em>${scoresOf(k)[0]?L('最高')+' '+scoresOf(k)[0].toLocaleString():L('記録なし')}</em></button>`).join('')}
-/* 遊び方：'1'=1人  '2'=1台で2人  'n'=オンライン */
-let mode='1';const optKey=()=>mode==='2'?'2':'',setTwo=v=>setMode(v?'2':'1');
-function setMode(m){mode=m==='2'&&TOUCH||m==='n'&&PORTAL?'1':m;two=mode!=='1';const k=optKey();autoFire=store.get('autoFire'+k,mode==='2'||TOUCH||PORTAL);autoPow=store.get('autoPow'+k,true);$('autoFire').checked=autoFire;$('autoPow').checked=autoPow;
-  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.n===mode);$('join').hidden=mode!=='n';$('jCode').placeholder=L('合言葉を入れる');$('jCode').setAttribute('aria-label',L('合言葉を入れる'));howTo();cards()}
-const howTo=()=>$('how').innerHTML=(mode==='2'?[['1P（赤）','WASDで移動、Gで強化、Hでボム'],['2P（青）','矢印で移動、. で強化、/ でボム'],['ゲームパッド','1台目が1P、2台目が2P'],['撃つ','自動で連射。切ったときは1Pが F、2Pが , キー'],['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活'],[PORTAL?'P':'P / Esc','一時停止と音量']]:TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],...(mode==='n'?[['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活']]:[]),['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],[PORTAL?'P':'P / Esc','一時停止と音量'],mode==='n'?['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活']:['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${L(a)}</dt><dd>${L(b)}</dd></div>`).join('');
+function cards(){$('cards').innerHTML=Object.entries(DIFF).filter(([k])=>!vs||k!=='ai').map(([k,d],i)=>`<button class="card ${k}" data-d="${k}" style="--c:${d.col}"><b>${L(d.name)}</b><i aria-label="${L('難しさ')}${i+1}">${[0,1,2,3,4].map(j=>`<span class="${j<=i?'on':''}"></span>`).join('')}</i><small>${L(d.note)}</small><em>${scoresOf(k)[0]?L('最高')+' '+scoresOf(k)[0].toLocaleString():L('記録なし')}</em></button>`).join('')}
+/* 遊び方：'1'=1人  '2'=1台で2人  'n'=オンライン協力  'v'=オンライン対戦 */
+let mode='1';const isNet=()=>mode==='n'||mode==='v';const optKey=()=>mode==='2'?'2':'',setTwo=v=>setMode(v?'2':'1');
+function setMode(m){mode=m==='2'&&TOUCH||(m==='n'||m==='v')&&PORTAL?'1':m;two=mode!=='1';vs=mode==='v';const k=optKey();autoFire=store.get('autoFire'+k,mode==='2'||TOUCH||PORTAL);autoPow=store.get('autoPow'+k,true);$('autoFire').checked=autoFire;$('autoPow').checked=autoPow;
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.n===mode);$('join').hidden=!isNet();$('jCode').placeholder=L('合言葉を入れる');$('jCode').setAttribute('aria-label',L('合言葉を入れる'));howTo();cards()}
+const RULE=['ルール','3ステージの得点勝負。やられても、得点を抜かれなければ勝ち'],VS_END=3;
+const howTo=()=>$('how').innerHTML=(mode==='2'?[['1P（赤）','WASDで移動、Gで強化、Hでボム'],['2P（青）','矢印で移動、. で強化、/ でボム'],['ゲームパッド','1台目が1P、2台目が2P'],['撃つ','自動で連射。切ったときは1Pが F、2Pが , キー'],['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活'],[PORTAL?'P':'P / Esc','一時停止と音量']]:TOUCH?[['なぞる','自機を動かす（指を置いている間は連射）'],...(vs?[RULE]:mode==='n'?[['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活']]:[]),['強化','光っているゲージのパワーアップを使う'],['ボム','敵の弾をすべて消して大ダメージ']]:[['矢印 / WASD','自機を動かす'],['スペース / Z','撃つ（押しっぱなしで連射）'],['X / Shift','光っているゲージの強化を使う'],['C / B','メガボム。敵の弾をすべて消す'],[PORTAL?'P':'P / Esc','一時停止と音量'],vs?RULE:mode==='n'?['撃墜されたら','残機がなくなっても、相棒が次のボスを倒すか残機アップを取ると復活']:['Pカプセル','取るとゲージが1つ進む']]).map(([a,b])=>`<div><dt>${L(a)}</dt><dd>${L(b)}</dd></div>`).join('');
 function gameOver(){
-  if(G.net&&!G.guest)tell({k:'over',score:G.score,kills:G.kills,maxCombo:G.maxCombo,stage:G.stage,loop:G.loop});
+  if(G.net&&!G.guest)tell({k:'over',score:G.score,kills:G.kills,maxCombo:G.maxCombo,stage:G.stage,loop:G.loop,ps:G.vs?G.ps.map(p=>[p.score,p.kills,p.maxCombo]):0});
   const list=scoresOf(dkey),sc=G.score;list.push(sc);list.sort((a,b)=>b-a);list.length=Math.min(list.length,10);store.set(scoreKey(dkey),list);const at=list.indexOf(sc);
-  $('ovHead').textContent=L(at===0?'自己ベスト更新！':'撃墜された…');$('ovScore').textContent=sc.toLocaleString();$('ovInfo').textContent=(G.two?L('2人プレイ')+(JA()?'　':' · '):'')+(JA()?`${G.d.name}　${stageText(G.stage,G.loop)}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ`:`${L(G.d.name)} · ${stageText(G.stage,G.loop)} · ${G.kills} kills · Max combo ${G.maxCombo}`);
+  let head=at===0?'自己ベスト更新！':'撃墜された…';if(G.vs){const me=G.score,you=G.ps[G.guest?0:1].score,w=NET?(NET.win??=[0,0]):[0,0];head=me>you?'勝ち！':me<you?'負け…':'引き分け';if(me>you)w[0]++;else if(me<you)w[1]++}
+  $('ovHead').textContent=L(head);$('ovScore').textContent=sc.toLocaleString();$('ovInfo').textContent=(G.two?L('2人プレイ')+(JA()?'　':' · '):'')+(JA()?`${G.d.name}　${stageText(G.stage,G.loop)}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ`:`${L(G.d.name)} · ${stageText(G.stage,G.loop)} · ${G.kills} kills · Max combo ${G.maxCombo}`);
+  if(G.vs){const w=NET?.win||[0,0];$('ovInfo').innerHTML=G.ps.map((q,i)=>`<b style="color:${PCOL[i]}">${i+1}P ${q.score.toLocaleString()}</b>`).join(' － ')+(JA()?`<br>${L(G.d.name)}　撃破 ${G.kills}　最大 ${G.maxCombo} コンボ　通算 ${w[0]}勝${w[1]}敗`:`<br>${L(G.d.name)} · ${G.kills} kills · Max combo ${G.maxCombo} · Won ${w[0]}, lost ${w[1]}`)}
   $('ovAI').hidden=!G.ai||G.guest;if(G.ai&&!G.guest){const a=G.ai,nm=v=>L(DIFF[AI.levels[clamp(Math.round(v),0,4)]].name),kr=Math.round(a.kill/Math.max(1,a.kill+a.miss)*100),hd=aiHandi().toFixed(1);aiSave();$('ovAI').textContent=JA()?`AIの判定：腕前は「${nm(a.avg)}」相当（最高「${nm(a.top)}」）　撃破率 ${kr}%　被弾 ${a.hits} 回　得点ハンデ ×${hd}`:`AI rating: ${nm(a.avg)} (peak ${nm(a.top)}) · ${kr}% of enemies destroyed · Hit ${a.hits} times · Handicap ×${hd}`}
   $('rank').innerHTML=Array.from({length:10},(_,i)=>`<li class="${i===at?'me':''}"><span>${i+1}</span><span>${list[i]!==undefined?list[i].toLocaleString():'–'}</span></li>`).join('');se('over');netOpen(dkey,sc);setState('over')}
 
@@ -1255,9 +1262,9 @@ $('lang').onclick=e=>{e.stopPropagation();setLang(JA()?'en':'ja',1)};
 $('ver').onclick=e=>{e.stopPropagation();setState('log');$('log').scrollTop=0};$('logBack').onclick=()=>setState('title');
 $('title').onclick=toSelect;
 if(PORTAL){$('toDiff').hidden=false;$('toDiff').onclick=e=>{e.stopPropagation();toSelect()};$('title').onclick=null;$('toSelect').onclick=()=>{setTwo(0);audioOn();se('sel');newGame(store.get('diff','ai'))}}$('toSel2').onclick=$('quit').onclick=toSelect;$('resume').onclick=()=>{lockLandscape();pause(0)};$('bPause').onclick=()=>pause(1);$('again').onclick=()=>{if(!G.on)newGame(dkey);else if(!NET)toSelect();else if(NET.host)newGame(dkey);else{tell({k:'again'});$('netMsg').textContent=L('相手の開始を待っています…')}};
-$('cards').onclick=e=>{const b=e.target.closest('.card');if(b){audioOn();se('sel');mode==='n'?hostRoom(b.dataset.d):newGame(b.dataset.d)}};
+$('cards').onclick=e=>{const b=e.target.closest('.card');if(b){audioOn();se('sel');isNet()?hostRoom(b.dataset.d):newGame(b.dataset.d)}};
 $('autoFire').onchange=e=>store.set('autoFire'+optKey(),autoFire=e.target.checked);$('autoPow').onchange=e=>store.set('autoPow'+optKey(),autoPow=e.target.checked);
-$('mode').hidden=TOUCH&&PORTAL;for(const b of $('mode').children)b.hidden=b.dataset.n==='2'&&TOUCH||b.dataset.n==='n'&&PORTAL;setMode('1');$('mode').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.n);audioOn();se('sel')}};
+$('mode').hidden=TOUCH&&PORTAL;for(const b of $('mode').children)b.hidden=b.dataset.n==='2'&&TOUCH||(b.dataset.n==='n'||b.dataset.n==='v')&&PORTAL;setMode('1');$('mode').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.n);audioOn();se('sel')}};
 $('jCode').oninput=()=>$('jCode').setCustomValidity('');
 $('join').onsubmit=e=>{e.preventDefault();const c=cleanCode($('jCode').value);if(c.length<6){$('jCode').setCustomValidity(L('合言葉は6文字です'));$('jCode').reportValidity();return}$('jCode').value=c;$('jCode').blur();audioOn();se('sel');joinRoom(c)};
 $('rmBack').onclick=()=>toSelect();
@@ -1273,7 +1280,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||state!=='play'
   else if(state==='room'){if(c==='Escape')toSelect()}
   else if(state==='world'){if(c==='Escape')closeWorld();else if(/^Arrow(Left|Right)$/.test(c)&&e.target.closest?.('#wTabs')){const a=Object.keys(DIFF);showWorld(a[(a.indexOf(worldD)+(c==='ArrowRight'?1:a.length-1))%a.length]);$('wTabs').querySelector('[aria-selected=true]').focus()}}
   else if(state==='title'&&!/^(Tab|Shift|Enter|Space)/.test(c))toSelect();
-  else if(state==='select'){const a=[...document.querySelectorAll('.card')],i=a.indexOf(document.activeElement);if(/^Arrow(Right|Down)/.test(c)){e.preventDefault();a[(i+1)%a.length].focus()}else if(/^Arrow(Left|Up)/.test(c)){e.preventDefault();a[(i+a.length-1)%a.length].focus()}else if(/^(Digit|Numpad)[1-6]$/.test(c))a[c.slice(-1)-1].click()}});
+  else if(state==='select'){const a=[...document.querySelectorAll('.card')],i=a.indexOf(document.activeElement);if(/^Arrow(Right|Down)/.test(c)){e.preventDefault();a[(i+1)%a.length].focus()}else if(/^Arrow(Left|Up)/.test(c)){e.preventDefault();a[(i+a.length-1)%a.length].focus()}else if(/^(Digit|Numpad)[1-6]$/.test(c))a[c.slice(-1)-1]?.click()}});
 addEventListener('keyup',e=>{keys[e.code]=0});
 const root=$('root');let lx=0,ly=0;
 root.addEventListener('pointerdown',e=>{if(state!=='play'||e.target.closest('button')||drag.id!==null)return;drag.id=e.pointerId;lx=e.clientX;ly=e.clientY;drag.dx=drag.dy=0;audioOn()});
