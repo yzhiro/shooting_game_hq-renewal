@@ -222,7 +222,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    ============================================================ */
 const HISTORY=[
   ['1.14.1','2027-01-01',['安全対策を強化（オンラインで届くデータの確認、通信先の制限、ランキングの大量送信対策）']],
-  ['1.14','2027-01-01',['離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開','3ステージの得点を競う「オンライン対戦」を追加','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
+  ['1.14','2027-01-01',['3ステージの得点を競う「オンライン対戦」を追加','2人プレイのボスの体力を下げ、遊びやすく調整']],
+  ['1.13.2','2027-01-01',['オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから再開']],
+  ['1.13.1','2027-01-01',['オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示']],
+  ['1.13','2027-01-01',['離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぐ','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
   ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
   ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
@@ -258,7 +261,7 @@ const EN={
   '左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー':'The ship count now shows spare ships only. Losing your ship with none left ends the game',
   '1台のパソコンで同時に遊べる「2人で遊ぶ」を追加':'Added 2 Players mode: play together on one computer',
   '通信が切れました':'Connection lost','1人で続ける':'Continue solo',
-  '離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開':'Added Online Co-op: play with a friend anywhere using a 6-character code, with automatic reconnect','3ステージの得点を競う「オンライン対戦」を追加':'Added Online Versus: a three-stage score battle',
+  '2人プレイのボスの体力を下げ、遊びやすく調整':'Lowered boss health in 2-player modes','オンライン協力：途中で通信が切れても、自動でつなぎ直して続きから再開':'Online Co-op: reconnects automatically and continues if the connection drops','オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示':'Online Co-op: fewer unfair hits caused by lag, and ping shown at the end','離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぐ':'Added Online Co-op: play with a friend anywhere using a 6-character code','3ステージの得点を競う「オンライン対戦」を追加':'Added Online Versus: a three-stage score battle',
   '安全対策を強化（オンラインで届くデータの確認、通信先の制限、ランキングの大量送信対策）':'Stronger security: checks on online data, limited connections, and ranking spam protection','オンライン対戦':'Online Versus','ルール':'Rules','3ステージの得点勝負。やられても、得点を抜かれなければ勝ち':'Score battle over 3 stages. Even if shot down, you win if your score is not beaten','3ステージの得点勝負！':'3-stage score battle!','脱落！':'Out!','リード':'ahead','追う':'behind','同点':'Tied','勝ち！':'You win!','負け…':'You lose','引き分け':'Draw',
   'オンライン協力':'Online Co-op','参加する':'Join','部屋を作る人は、下の難易度を選ぶと合言葉が出ます':'To create a room, choose a difficulty below and share the code','やめる':'Cancel','合言葉を入れる':'Room code',
   '2台を直接つなぐため、相手にあなたのIPアドレスが伝わります。知っている人とだけ遊んでください':'Devices connect directly, so your partner can see your IP address. Only play with people you know',
