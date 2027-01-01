@@ -1253,7 +1253,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(1);a
 let last=0,acc=0;
 function frame(n){requestAnimationFrame(frame);let dt=Math.min(n-last,100);last=n;acc+=dt;let c=0;while(acc>=16.6&&c++<4){acc-=16.667;tick++;if(state==='play')step()}if(c>4)acc=0;if(c)render()}
 fullBtn();setState('title');
-{const c=cleanCode(new URLSearchParams(location.search).get('room')||'');if(c.length===6&&!PORTAL){history.replaceState(null,'',location.pathname);setMode('n');$('jCode').value=c;setState('select')}}   // 招待リンクから開いた
+{const c=cleanCode(new URLSearchParams(location.search).get('room')||'');if(c.length===6&&!PORTAL){history.replaceState(null,'',location.pathname);setMode('n');$('jCode').value=c;setState('select');if(!TOUCH)document.querySelector('#join .go').focus()}}   // 招待リンクから開いた
 requestAnimationFrame(frame);online();   // 接続の準備は裏で行い、ゲームの開始は待たせない
 </script>
 </body>
