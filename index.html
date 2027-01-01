@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<!-- 通信できる相手を、フォント・ランキング・部屋の待ち合わせだけに限る。外部のサービスを足すときはここにも書く -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/;style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;manifest-src 'self';connect-src https://xisnjdebfrufymnymftt.supabase.co wss://xisnjdebfrufymnymftt.supabase.co;base-uri 'none';form-action 'none'">
 <title>烏賊戦線</title>
 <meta name="claude:search" content="イカの大群から地球を守る横スクロールシューティングゲーム。難易度5段階と腕前に合わせて強さが変わるAIモード、6種類のパワーアップ、メガボム、8つのステージと巨大イカのボス、オリジナルBGM付き。キーボード、ゲームパッド、タッチで遊べる。Side-scrolling space shooter (shmup) against giant squid.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -219,6 +221,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
+  ['1.14.1','2027-01-01',['安全対策を強化（オンラインで届くデータの確認、通信先の制限、ランキングの大量送信対策）']],
   ['1.14','2027-01-01',['離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開','3ステージの得点を競う「オンライン対戦」を追加','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
   ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
@@ -256,7 +259,7 @@ const EN={
   '1台のパソコンで同時に遊べる「2人で遊ぶ」を追加':'Added 2 Players mode: play together on one computer',
   '通信が切れました':'Connection lost','1人で続ける':'Continue solo',
   '離れた2人で遊べる「オンライン協力」を追加。6文字の合言葉でつなぎ、途中で切れても自動で続きから再開':'Added Online Co-op: play with a friend anywhere using a 6-character code, with automatic reconnect','3ステージの得点を競う「オンライン対戦」を追加':'Added Online Versus: a three-stage score battle',
-  'オンライン対戦':'Online Versus','ルール':'Rules','3ステージの得点勝負。やられても、得点を抜かれなければ勝ち':'Score battle over 3 stages. Even if shot down, you win if your score is not beaten','3ステージの得点勝負！':'3-stage score battle!','脱落！':'Out!','リード':'ahead','追う':'behind','同点':'Tied','勝ち！':'You win!','負け…':'You lose','引き分け':'Draw',
+  '安全対策を強化（オンラインで届くデータの確認、通信先の制限、ランキングの大量送信対策）':'Stronger security: checks on online data, limited connections, and ranking spam protection','オンライン対戦':'Online Versus','ルール':'Rules','3ステージの得点勝負。やられても、得点を抜かれなければ勝ち':'Score battle over 3 stages. Even if shot down, you win if your score is not beaten','3ステージの得点勝負！':'3-stage score battle!','脱落！':'Out!','リード':'ahead','追う':'behind','同点':'Tied','勝ち！':'You win!','負け…':'You lose','引き分け':'Draw',
   'オンライン協力':'Online Co-op','参加する':'Join','部屋を作る人は、下の難易度を選ぶと合言葉が出ます':'To create a room, choose a difficulty below and share the code','やめる':'Cancel','合言葉を入れる':'Room code',
   '2台を直接つなぐため、相手にあなたのIPアドレスが伝わります。知っている人とだけ遊んでください':'Devices connect directly, so your partner can see your IP address. Only play with people you know',
   '合言葉を相手に伝えよう':'Share this code with your friend','招待リンクを送る':'Share invite link','合言葉をコピー':'Copy code','コピーしました':'Copied','部屋を準備しています…':'Preparing the room…','相手が参加するのを待っています':'Waiting for your friend to join','相手が見つかりました。つないでいます…':'Found your partner. Connecting…',
@@ -937,6 +940,7 @@ function hostOpen(n){
     if(NET!==n||n.ok)return;
     if(m.k==='end'&&n.re&&m.id===n.gid)return netOver(n);
     if(m.k==='join'){
+      if(typeof m.id!=='string'||m.id.length>40)return;
       if(m.v!==NET_V)return n.sig.send({k:'ver',id:m.id});
       if(n.re?m.id!==n.gid:n.peer&&n.peer!==m.id&&Date.now()-n.at<20000)return n.sig.send({k:'full',id:m.id});
       if(n.peer===m.id&&m.n===n.n){if(n.offer)n.sig.send(n.offer);return}
@@ -945,7 +949,7 @@ function hostOpen(n){
       wire(n,pc.createDataChannel('r'));wire(n,pc.createDataChannel('u',{ordered:false,maxRetransmits:0}));
       await pc.setLocalDescription(await pc.createOffer());await gathered(pc);if(n.pc!==pc)return;
       n.sig?.send(n.offer={k:'offer',id:m.id,n:m.n,sdp:pc.localDescription.sdp})}
-    else if(m.k==='answer'&&m.id===n.peer&&m.n===n.n&&n.pc?.signalingState==='have-local-offer')n.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})
+    else if(m.k==='answer'&&m.id===n.peer&&m.n===n.n&&typeof m.sdp==='string'&&m.sdp.length<20000&&n.pc?.signalingState==='have-local-offer')n.pc.setRemoteDescription({type:'answer',sdp:m.sdp}).catch(()=>{})
   },()=>{if(!n.peer)note(n,'相手が参加するのを待っています')},()=>{if(NET===n&&!n.ok){if(!n.peer)note(n,'通信を確かめています…');clearTimeout(n.again);n.again=setTimeout(()=>{if(NET===n&&!n.ok)hostOpen(n)},2500)}})}
 /* 合言葉で参加する */
 function joinRoom(code){netClose();lockLandscape();const n=NET={host:0,code,id:uuid()};roomShow(code,0);roomMsg('部屋を探しています…');joinOpen(n)}
@@ -958,7 +962,7 @@ function joinOpen(n){
     if(m.k==='end')return netOver(n);
     if(m.k==='ver')return die('ゲームの版が違います。2人ともページを開き直してください');
     if(m.k==='full')return die('この部屋にはもう2人います');
-    if(m.k!=='offer'||m.n!==at)return;if(n.pc){if(answer)n.sig.send(answer);return}
+    if(m.k!=='offer'||m.n!==at||typeof m.sdp!=='string'||m.sdp.length>20000)return;if(n.pc){if(answer)n.sig.send(answer);return}
     clearInterval(n.timer);note(n,'相手が見つかりました。つないでいます…');const pc=n.pc=new RTCPeerConnection({iceServers:ICE});
     watch(n,pc,()=>die('直接つなげませんでした。どちらかがWi-Fiやモバイル回線を切り替えると、つながることがあります'));pc.ondatachannel=e=>wire(n,e.channel);
     try{await pc.setRemoteDescription({type:'offer',sdp:m.sdp});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc)}catch(e){return die('うまくつながりませんでした')}
@@ -973,7 +977,10 @@ function wire(n,c){
   c.onopen=()=>{if(!n.host&&n.r?.readyState==='open'&&n.u?.readyState==='open')tell({k:'hi',auto:autoPow},n)};
   const hi=c.onopen;if(c.readyState==='open')hi();
   c.onclose=()=>{if(n.ok&&(n.r===c||n.u===c))netLost(n)};
-  c.onmessage=e=>{if(NET!==n||n.r!==c&&n.u!==c)return;n.seen=performance.now();try{typeof e.data==='string'?hear(n,JSON.parse(e.data)):n.host?fromGuest(new Int16Array(e.data)):fromHost(new Int16Array(e.data))}catch(x){console.warn(x)}}}
+  c.onmessage=e=>{if(NET!==n||n.r!==c&&n.u!==c)return;n.seen=performance.now();if((e.data.length||e.data.byteLength)>40000)return;try{typeof e.data==='string'?hear(n,JSON.parse(e.data)):n.host?fromGuest(new Int16Array(e.data)):fromHost(new Int16Array(e.data))}catch(x){console.warn(x)}}}
+/* 相手の端末から届いた値は、改造されている前提で形と範囲を確かめてから使う */
+const num=(v,a,b,d=0)=>Number.isFinite(v)?clamp(v,a,b):d,isCol=c=>typeof c==='string'&&/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c),COLS=new Set;
+const safeCol=c=>{if(!isCol(c))return'#fff';if(COLS.size>80&&!COLS.has(c))return'#fff';COLS.add(c);return c};   // 色ごとに絵を作り置きするので、数も限る
 const tell=(o,n=NET)=>{if(n?.r?.readyState==='open')n.r.send(JSON.stringify(o))};
 const fast=a=>{const u=NET?.u;if(u?.readyState==='open'&&u.bufferedAmount<60000)u.send(Int16Array.from(a,v=>clamp(Math.round(v)||0,-32768,32767)).buffer)};
 function netReady(n){n.ok=1;n.sig?.close();n.sig=null;clearInterval(n.timer);clearTimeout(n.again);n.rtt=0;n.gaps??=0;n.ms??=[];if(n.host)n.gid=n.peer;n.seen=performance.now();clearInterval(n.stat);clearInterval(n.dog);
@@ -997,17 +1004,18 @@ function netOver(n){
   else netFail('相手との接続が切れました')}
 /* 確実な通信路で届いた知らせ */
 function hear(n,m){
+  if(!m||typeof m!=='object')return;
   if(m.k==='bye')return netOver(n);
   if(m.k==='pause'){if(m.on&&state==='play')setState('pause');else if(!m.on&&state==='pause'){if(document.hidden)tell({k:'pause',on:1});else unpause()}return}
   if(n.host){
     if(m.k==='hi'&&!n.ok){n.auto=!!m.auto;if(n.re){tell({k:'back',run:G.run,m:want});netBack(n)}else{netReady(n);newGame(n.d)}}
     else if(m.k==='again'&&(state==='over'||state==='world'))newGame(dkey);
     else if(G&&G.net&&state==='play'){const p=G.ps[1];if(m.k==='pow')as(p,usePow);else if(m.k==='bomb')as(p,useBomb);else if(m.k==='hit')guestHit(p)}}
-  else if(m.k==='back'&&n.re){if(!G||m.run!==G.run)return netOver(n);if(m.m!==want)music(m.m);netBack(n)}
+  else if(m.k==='back'&&n.re){if(!G||m.run!==G.run)return netOver(n);if(m.m!==want&&(m.m===''||Object.hasOwn(SONGS,m.m)))music(m.m);netBack(n)}
   else if(m.k==='start'&&Object.hasOwn(DIFF,m.d)){if(!n.ok)netReady(n);n.run=m.run|0;setMode(m.vs?'v':'n');newGame(m.d)}
   else if(G&&G.guest){
-    if(m.k==='ev'&&state==='play')m.a.forEach(playEv);
-    else if(m.k==='over'&&(state==='play'||state==='pause')){for(const k of['score','kills','maxCombo','stage','loop'])G[k]=m[k]|0;if(G.vs&&m.ps)G.ps.forEach((p,i)=>{[p.score,p.kills,p.maxCombo]=m.ps[i].map(v=>v|0)});G.stage=clamp(G.stage,0,STAGES.length-1);gameOver()}}}
+    if(m.k==='ev'&&state==='play'&&Array.isArray(m.a))m.a.slice(0,200).forEach(playEv);
+    else if(m.k==='over'&&(state==='play'||state==='pause')){for(const k of['score','kills','maxCombo','stage','loop'])G[k]=Math.max(0,m[k]|0);if(G.vs&&Array.isArray(m.ps))G.ps.forEach((p,i)=>{[p.score,p.kills,p.maxCombo]=[0,1,2].map(j=>m.ps[i]?.[j]|0)});G.stage=clamp(G.stage,0,STAGES.length-1);gameOver()}}}
 /* 終わったときに出す通信の記録 */
 function netNote(){const m=NET?.ms;if(!G.on||!m?.length)return'';const a=Math.round(m.reduce((x,y)=>x+y,0)/m.length),b=Math.max(...m),c=NET.gaps;return JA()?`（通信 平均${a} ms・最大${b} ms${G.guest?`・途切れ${c}回`:''}）`:` (Ping avg ${a} ms, max ${b} ms${G.guest?`, ${c} gaps`:''})`}
 function guestHit(p){if(p.dead||p.inv>0||G.over||G.t-G.clearT<40)return;   // ボムなどで弾が消えた直後に届いた被弾は、行き違いなので数えない
@@ -1016,11 +1024,16 @@ function guestHit(p){if(p.dead||p.inv>0||G.over||G.t-G.clearT<40)return;   // �
 /* 爆発・音・文字・曲は「できごと」として送り、ゲスト側で同じものを出す */
 const ev=(...a)=>{if(G&&G.net&&!G.guest)G.evq.push(a.map(v=>typeof v==='number'?Math.round(v*100)/100:v))};
 const SHAKE={bomb:[16,.85],big:[16,0],dead:[18,.5]};
-function playEv([k,...a]){
-  if(k==='c'){G.eb=[];G.bolts=[];G.beam=null;G.clearT=a[0];G.p.hold=Math.max(G.p.hold||0,12)}
+const SOUNDS=new Set(['boom','big','cap','pow','up','block','dead','bomb','warn','beam','sel','clear']);
+function playEv(q){
+  if(!Array.isArray(q))return;const[k,...a]=q;
+  if(k==='c'){G.eb=[];G.bolts=[];G.beam=null;G.clearT=num(a[0],0,G.T+600);G.p.hold=Math.max(G.p.hold||0,12)}
   else if(k==='k'){G.gone.add(a[0]);if(G.gone.size>300)G.gone.delete(G.gone.values().next().value);G.en=G.en.filter(e=>e.id!==a[0])}
-  else if(k==='b')boom(a[0],a[1],Math.min(a[2],90),a[3],a[4]);else if(k==='s')say(a[0],a[1],trans(String(a[2])),a[3],a[4]);else if(k==='r')ring(...a);else if(k==='m')music(a[0]);
-  else if(k==='e'){se0(a[0]);const s=SHAKE[a[0]];if(s){shake=s[0];flash=Math.max(flash,CALM?s[1]*.3:s[1])}}}
+  else if(k==='b')boom(num(a[0],-200,2000),num(a[1],-200,2000),num(a[2],0,90),safeCol(a[3]),num(a[4],.1,5,1));
+  else if(k==='s'){if(G.tx.length<40)say(num(a[0],-200,2000),num(a[1],-200,2000),trans(String(a[2]).slice(0,60)),safeCol(a[3]),num(a[4],10,40,20))}
+  else if(k==='r'){if(G.fx.length<500)ring(num(a[0],-200,2000),num(a[1],-200,2000),num(a[2],1,120,20),num(a[3],0,2000),safeCol(a[4]),num(a[5],-60,0))}
+  else if(k==='m'){if(a[0]===''||Object.hasOwn(SONGS,a[0]))music(a[0])}
+  else if(k==='e'&&SOUNDS.has(a[0])){se0(a[0]);const s=SHAKE[a[0]];if(s){shake=s[0];flash=Math.max(flash,CALM?s[1]*.3:s[1])}}}
 const SAID=['残機アップ','AIが敵を強くした','AIが手加減している','ハンデ','編隊撃破','全強化ずみ','ボム +1','AIの救援！ 残機とシールドを補給','次のボスを倒すと復活','復活！','脱落！',...POW.map(o=>o.name)];
 const trans=s=>{for(const k of SAID)if(EN[k]){const[a,b]=JA()?[EN[k],k]:[k,EN[k]];if(s.includes(a))return s.replace(a,b)}return s};   // 2人の言語が違っても、自分の言語で出す
 /* ----- 世界の様子を数字の列にして送る（ホスト） ----- */
@@ -1041,9 +1054,19 @@ function sendWorld(){
   fast(a)}
 /* ゲストの機体の位置（ホストで受け取る） */
 function fromGuest(a){if(!G||!G.net||a[0]!==G.run||a.length<8)return;const q=G.ps[1].rm,s=a[1];if(q.s!==undefined&&((s-q.s)&32767)>16384)return;Object.assign(q,{s,x:clamp(a[2]/10,-99,W-60),y:clamp(a[3]/10,34,H-84),tilt:a[4]/100,vx:a[5]/100,vy:a[6]/100,f:a[7],n:0})}
+/* 列の長さ・個数・種類の番号が正しいかを、使う前に最後まで読んで確かめる */
+function validWorld(a){
+  let i=4;const ok=(v,m)=>v>=0&&v<m;if(!ok(a[i++],STAGES.length))return 0;if(!ok(a[i++],1e4)||!ok(a[i++],PHASE.length))return 0;i+=2+9+2+2+1;
+  for(let p=0;p<2;p++){i+=14;for(const o of POW)if(!ok(a[i++],5))return 0;if(G.vs)i+=7}
+  let c=a[i++];if(!ok(c,600))return 0;while(c--){if((a[i+4]&7)>=BC.length)return 0;i+=a[i+4]&1024?8:6}
+  c=a[i++];if(!ok(c,300))return 0;while(c--){if(!ok(a[i+1],EK.length)||!ok(a[i+14],3)||a[i+12]<0||a[i+12]>400)return 0;i+=15}
+  c=a[i++];if(!ok(c,200))return 0;while(c--){if(!ok(a[i+4],IK.length))return 0;i+=6}
+  c=a[i++];if(!ok(c,100))return 0;i+=c*2;
+  if(a[i++]){if(!ok(a[i+8],BK.length)||!ok(a[i+7],600))return 0;i+=13}
+  if(a[i++])i+=2;return i===a.length}
 /* ホストから届いた世界を当てはめる。届く間隔のむらは、時計を合わせて「今どこにあるはずか」まで進めて吸収する */
 function fromHost(a){
-  if(!G||!G.guest||a[0]!==G.run||state==='over')return;let i=1;const n=()=>a[i++],n3=()=>n()+n()*3e4+n()*9e8,T=n3();if(T<=G.T)return;G.T=T;
+  if(!G||!G.guest||a[0]!==G.run||state==='over')return;if(!validWorld(a))return;let i=1;const n=()=>a[i++],n3=()=>n()+n()*3e4+n()*9e8,T=n3();if(T<=G.T)return;G.T=T;
   if(G.lt-G.got>12){G.p.hold=Math.max(G.p.hold||0,30);if(G.got&&NET)NET.gaps++}G.got=G.lt;   // 0.2秒以上途切れたら、急に現れた弾で即やられないよう少し無敵
   const d=T-G.lt;if(G.off===undefined||Math.abs(d-G.off)>30)G.off=d;else G.off+=(d-G.off)*.1;const k=clamp(G.lt+G.off-T,-3,12);
   const st=clamp(n(),0,STAGES.length-1);if(st!==G.stage){G.stage=st;G.scroll=0}G.loop=n();G.phase=PHASE[n()];G.pt=Math.round(n()+Math.max(0,k));G.prog=n()/1e4;G.score=n3();G.bonusPt=n3();G.kills=n3();G.combo=n();G.maxCombo=n();const aL=n()/100,av=n()/100;if(G.ai){G.ai.L=aL;G.ai.avg=av}G.over=n();
