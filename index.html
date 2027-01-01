@@ -217,7 +217,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
    変更履歴（いちばん上が最新。先頭の番号がタイトル画面のバージョンになります）
    ============================================================ */
 const HISTORY=[
-  ['1.13','2027-01-01',['離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
+  ['1.13.1','2027-01-01',['オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示','離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）','1台のパソコンで同時に遊べる「2人で遊ぶ」を追加']],
   ['1.12.1','2026-12-31',['左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー']],
   ['1.12','2026-12-31',['新ステージ「石像の眠る海」とボス「モアイイカ大王」を追加。全8ステージに']],
   ['1.11.1','2026-12-27',['ドローンもミサイルを撃つように修正。1機につき1発ずつ発射します']],
@@ -252,6 +252,7 @@ const EN={
   'ランキングにつながりませんでした':'Could not reach the ranking','まだ記録がありません。最初の1人になろう！':'No scores yet. Be the first!','この難易度にはまだ登録していません。プレイ後に登録できます':'You have no score here yet. Submit one after a game',
   '左上の残機を、予備の機体の数で表示するように変更。残機がない状態で撃墜されるとゲームオーバー':'The ship count now shows spare ships only. Losing your ship with none left ends the game',
   '1台のパソコンで同時に遊べる「2人で遊ぶ」を追加':'Added 2 Players mode: play together on one computer',
+  'オンライン協力：通信の行き違いによる被弾を減らし、終了時に通信の速さを表示':'Online Co-op: fewer unfair hits caused by lag, and ping shown at the end',
   '離れた2人で遊べる「オンライン協力」を追加（合言葉でつなぐ）':'Added Online Co-op: play with a friend anywhere using a room code',
   'オンライン協力':'Online Co-op','参加する':'Join','部屋を作る人は、下の難易度を選ぶと合言葉が出ます':'To create a room, choose a difficulty below and share the code','やめる':'Cancel','合言葉を入れる':'Room code',
   '2台を直接つなぐため、相手にあなたのIPアドレスが伝わります。知っている人とだけ遊んでください':'Devices connect directly, so your partner can see your IP address. Only play with people you know',
@@ -663,8 +664,8 @@ function as(p,f){const q=G.p;G.p=p;try{return f()}finally{G.p=q}}
 /* 敵が狙う相手：飛んでいる中で一番近い機体 */
 function near(x,y){let t=null,m=1e9;for(const p of G.ps)if(!p.dead){const D=(p.x-x)**2+(p.y-y)**2;if(D<m){m=D;t=p}}return t||G.p}
 function revive(p){p.out=0;p.life=1;p.bombs=Math.max(1,p.bombs);p.dead=76;say(W/2,H*.3,(p.i+1)+'P '+L('復活！'),PCOL[p.i],26)}
-function newGame(k){const net=NET&&NET.ok?NET:null,guest=net&&!net.host;if(net){W=960;H=540;if(net.host)tell({k:'start',d:k,run:++runNo})}else if(mode==='n')setTwo(0);lockLandscape();if(two)ticket=null;else beginRun(k);dkey=k;if(!guest)store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
-  G={d,ai,two,net,on:!!net,guest,run:net?net.host?runNo:net.run:0,evq:[],T:-1,lt:0,eid:0,score:0,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
+function newGame(k){const net=NET&&NET.ok?NET:null;if(net){net.ms=[];net.gaps=0}const guest=net&&!net.host;if(net){W=960;H=540;if(net.host)tell({k:'start',d:k,run:++runNo})}else if(mode==='n')setTwo(0);lockLandscape();if(two)ticket=null;else beginRun(k);dkey=k;if(!guest)store.set('diff',k);const ai=k==='ai'?aiNew():null,d=ai?aiMix(ai.L):DIFF[k];
+  G={d,ai,two,net,on:!!net,guest,run:net?net.host?runNo:net.run:0,evq:[],T:-1,lt:0,eid:0,got:0,clearT:-999,gone:new Set,score:0,combo:0,comboT:0,maxCombo:0,kills:0,stage:0,loop:0,t:0,st:0,scroll:0,prog:0,nextWave:90,boss:null,phase:'intro',pt:0,
     ps:two?[mkShip(0,d),mkShip(1,d)]:[mkShip(0,d)],
     pb:[],eb:[],en:[],it:[],fx:[],tx:[],beam:null,bolts:[],groups:{},gid:0,nextLife:ai?50000:d.life>1?100000*d.mul:Infinity,over:0};
   if(net){const q=G.ps[guest?0:1];q.rm={x:q.x,y:q.y,vx:0,vy:0,tilt:0,f:0,n:0};if(!guest)q.ap=net.auto}
@@ -705,7 +706,7 @@ function getCap(){capHandi();const s0=G.score;G.cur=(G.cur+1)%POW.length;addScor
     if(id===undefined)id=G.p.sh<3?5:-1;if(id===-1){G.cur=-1;addScore(2000);if(G.ai&&G.score-s0<AI.capsule){G.flat=(G.flat||0)+AI.capsule-(G.score-s0);addScore(0)}const up=G.score-s0;say(G.p.x,G.p.y-44,L('全強化ずみ')+(up?' +'+up.toLocaleString():''),'#ffd34d')}else if(G.cur===id||G.cur>id){applyPow(id);G.auto=(G.autoN||0)+1}}}
 function usePow(){if(state!=='play'||!G||G.p.dead||G.cur<0)return;if(!canUp(G.cur))se('hit');else if(G.guest)tell({k:'pow'});else applyPow(G.cur)}
 function useBomb(){if(state!=='play'||!G||G.p.dead||G.bombs<=0||G.bombT>0||G.over)return;if(G.guest){tell({k:'bomb'});G.bombT=50;G.p.hold=40;G.p.inv=Math.max(G.p.inv,40);return}G.bombs--;G.bombT=50;G.p.inv=Math.max(G.p.inv,110);se('bomb');flash=CALM?.25:.85;shake=16;
-  G.eb.forEach(b=>G.fx.push({k:0,x:b.x,y:b.y,vx:0,vy:0,t:0,l:20,r:12,c:'#ffd34d'}));G.eb.length=0;G.beam=null;G.bolts=[];
+  G.eb.forEach(b=>G.fx.push({k:0,x:b.x,y:b.y,vx:0,vy:0,t:0,l:20,r:12,c:'#ffd34d'}));G.eb.length=0;G.beam=null;G.bolts=[];G.clearT=G.t;ev('c',G.t);
   for(let i=0;i<3;i++)ring(G.p.x,G.p.y,46,W,i%2?'#ffd34d':'#fff',-i*6);
   for(const e of[...G.en])hurt(e,60);if(G.boss&&G.boss.on)hurtBoss(90)}
 
@@ -764,7 +765,7 @@ function updEnemy(e){
 /* 放物線を描いて落ちる石 */
 function lob(x,y,vx,vy,s=1){const f=G.d.bs*eSpd;if(G.eb.length<520)G.eb.push({x,y,vx:vx*f,vy:vy*f,ay:.13*f*f,c:'s',s,t:0})}
 function drop(x,y,k='cap'){G.it.push({x,y,k,t:0,vx:-1.1,vy:rnd(-1,1)})}
-function kill(e){e.dead=1;G.kills++;aiNote('kill');G.combo++;G.comboT=130;G.maxCombo=Math.max(G.maxCombo,G.combo);const v=PT[e.k]+20*Math.min(G.combo-1,60);addScore(v);
+function kill(e){e.dead=1;ev('k',e.id);G.kills++;aiNote('kill');G.combo++;G.comboT=130;G.maxCombo=Math.max(G.maxCombo,G.combo);const v=PT[e.k]+20*Math.min(G.combo-1,60);addScore(v);
   boom(e.x,e.y,e.r>24?20:9,PAL[e.k]?PAL[e.k][0]:'#c98a4c',e.r>24?1.4:.9);se('boom');if(e.r>24)shake=Math.max(shake,5);G.prog+=.0035;
   if(e.red)drop(e.x,e.y);else if(e.g&&--G.groups[e.g]===0){if(rnd()<.7)drop(e.x,e.y);say(e.x,e.y-20,L('編隊撃破'),'#ffd34d',18);addScore(500)}else if(rnd()<G.d.drop*(e.r>24?2:.2))drop(e.x,e.y);else if(rnd()<.006)drop(e.x,e.y,'bomb')}
 function hurt(e,n){if(e.dead||e.x>W+10)return;if(G.guest){e.flash=3;se('hit');return}e.hp-=n;e.flash=3;if(e.hp<=0)kill(e);else se('hit')}
@@ -773,7 +774,7 @@ function hurt(e,n){if(e.dead||e.x>W+10)return;if(G.guest){e.flash=3;se('hit');re
 function startBoss(){const S=STAGES[G.stage],hp=900*bossK('hp')*G.d.boss*(1+G.stage*.24)*(S.tough||1)*(G.two?TWO.boss:1);
   G.boss={x:W+260,y:H/2,t:0,hp,max:hp,on:0,flash:0,s:[2.5,2.5,2.7,2.8,2.8,3,2.7,3.4][G.stage],kind:['yari','std','kou','std','yari','kou','moai','std'][G.stage],pal:S.pal,att:null,at:0,ai:0,vx:0,dead:0};G.phase='boss';music('boss')}
 function hurtBoss(n){const b=G.boss;if(!b.on||b.dead)return;if(G.guest){b.flash=2;se('hit');return}b.hp-=n*(G.ai?1+clamp(1-G.ai.L,0,2)*.3:1);b.flash=2;addScore(10*n);
-  if(b.hp<=0){b.dead=1;G.eb.length=0;G.beam=null;G.bolts=[];G.combo+=10;G.comboT=200;addScore(10000*(1+G.stage*.5));music('');shake=14;se('big');hitstop=16;G.en.forEach(e=>e.hp=0)}else se('hit')}
+  if(b.hp<=0){b.dead=1;G.eb.length=0;G.beam=null;G.bolts=[];G.clearT=G.t;ev('c',G.t);G.combo+=10;G.comboT=200;addScore(10000*(1+G.stage*.5));music('');shake=14;se('big');hitstop=16;G.en.forEach(e=>e.hp=0)}else se('hit')}
 function updBoss(){
   const b=G.boss,S=STAGES[G.stage],d=G.d,r=rank();b.t++;b.flash=Math.max(0,b.flash-1);
   if(b.dead){b.dead++;b.x+=.4;b.y+=.5;if(b.dead%7===0&&b.dead<120){boom(b.x+rnd(-90,90),b.y+rnd(-80,80),14,S.pal[0],1.3);se('boom');shake=7}
@@ -881,7 +882,7 @@ function stepShots(){
 }
 /* 敵弾・体当たり */
 function stepHits(){
-  for(const b of G.eb){b.t++;if(b.ax)b.vx+=b.ax;if(b.ay)b.vy+=b.ay;if(b.fuse&&b.t>=b.fuse&&!G.guest){b.dead=1;const n=Math.round(6+G.d.den*5);for(let i=0;i<n;i++)shotE(b.x,b.y,i/n*TAU+b.x,2.6*BOSS.speed,'a');G.fx.push({k:1,x:b.x,y:b.y,t:0,l:14,r:44,c:'#ffc65c'});se('boom');continue}b.x+=b.vx;b.y+=b.vy;if(b.x<-20||b.x>W+40||b.y<-30||b.y>H+30)b.dead=1;else for(const p of G.ps)if(!p.dead&&!p.rm&&(b.x-p.x-6)**2+(b.y-p.y-1)**2<(6*b.s+4)**2&&p.inv<=0){b.dead=1;as(p,die);break}}
+  for(const b of G.eb){b.t++;if(b.ax)b.vx+=b.ax;if(b.ay)b.vy+=b.ay;if(G.guest&&b.c==='c'&&b.s>2&&b.t>62){b.dead=1;continue}if(b.fuse&&b.t>=b.fuse&&!G.guest){b.dead=1;const n=Math.round(6+G.d.den*5);for(let i=0;i<n;i++)shotE(b.x,b.y,i/n*TAU+b.x,2.6*BOSS.speed,'a');G.fx.push({k:1,x:b.x,y:b.y,t:0,l:14,r:44,c:'#ffc65c'});se('boom');continue}b.x+=b.vx;b.y+=b.vy;if(b.x<-20||b.x>W+40||b.y<-30||b.y>H+30)b.dead=1;else for(const p of G.ps)if(!p.dead&&!p.rm&&(b.x-p.x-6)**2+(b.y-p.y-1)**2<(6*b.s+(G.guest?2:4))**2&&p.inv<=0){b.dead=1;if(G.on)G.fx.push({k:1,x:b.x,y:b.y,t:0,l:40,r:30,c:'#ff3b2f'});as(p,die);break}}
   for(const p of G.ps)if(!p.dead&&!p.rm&&p.inv<=0)as(p,()=>{for(const e of G.en)if(!e.dead&&(e.x-p.x)**2/1.6+(e.y-p.y)**2<(e.r*(e.s||1)*.72+7)**2){die();hurt(e,20);break}
     const B=G.boss;if(B&&B.on&&!B.dead&&(B.x-10-p.x)**2/2+(B.y-p.y)**2<(16*B.s+8)**2)die();if(G.beam&&G.beam.w>12&&p.x<G.beam.x&&Math.abs(p.y-G.beam.y)<G.beam.w*.8+4)die()});
 }
@@ -963,7 +964,7 @@ function wire(n,c){
   c.onmessage=e=>{if(NET!==n)return;try{typeof e.data==='string'?hear(n,JSON.parse(e.data)):n.host?fromGuest(new Int16Array(e.data)):fromHost(new Int16Array(e.data))}catch(x){console.warn(x)}}}
 const tell=(o,n=NET)=>{if(n?.r?.readyState==='open')n.r.send(JSON.stringify(o))};
 const fast=a=>{const u=NET?.u;if(u?.readyState==='open'&&u.bufferedAmount<60000)u.send(Int16Array.from(a,v=>clamp(Math.round(v)||0,-32768,32767)).buffer)};
-function netReady(n){n.ok=1;n.sig?.close();n.sig=null;n.rtt=0;n.stat=setInterval(async()=>{try{for(const s of(await n.pc.getStats()).values())if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!==undefined)n.rtt=Math.round(s.currentRoundTripTime*1000)}catch(e){}},2000)}
+function netReady(n){n.ok=1;n.sig?.close();n.sig=null;n.rtt=n.gaps=0;n.ms=[];n.stat=setInterval(async()=>{try{for(const s of(await n.pc.getStats()).values())if(s.type==='candidate-pair'&&s.nominated&&s.currentRoundTripTime!==undefined){n.rtt=Math.round(s.currentRoundTripTime*1000);if(state==='play')n.ms.push(n.rtt)}}catch(e){}},2000)}
 function netClose(){const n=NET;if(!n)return;tell({k:'bye'});NET=null;clearInterval(n.timer);clearInterval(n.stat);n.sig?.close();const pc=n.pc;if(pc)setTimeout(()=>{try{pc.close()}catch(e){}},n.ok?200:0);n.ok=0}
 function netLost(n){
   if(NET!==n)return;netClose();
@@ -973,7 +974,7 @@ function netLost(n){
 /* 確実な通信路で届いた知らせ */
 function hear(n,m){
   if(m.k==='bye')return netLost(n);
-  if(m.k==='pause'){if(m.on&&state==='play')setState('pause');else if(!m.on&&state==='pause'){if(document.hidden)tell({k:'pause',on:1});else setState('play')}return}
+  if(m.k==='pause'){if(m.on&&state==='play')setState('pause');else if(!m.on&&state==='pause'){if(document.hidden)tell({k:'pause',on:1});else unpause()}return}
   if(n.host){
     if(m.k==='hi'&&!n.ok){netReady(n);n.auto=!!m.auto;newGame(n.d)}
     else if(m.k==='again'&&(state==='over'||state==='world'))newGame(dkey);
@@ -982,13 +983,18 @@ function hear(n,m){
   else if(G&&G.guest){
     if(m.k==='ev'&&state==='play')m.a.forEach(playEv);
     else if(m.k==='over'&&(state==='play'||state==='pause')){for(const k of['score','kills','maxCombo','stage','loop'])G[k]=m[k]|0;G.stage=clamp(G.stage,0,STAGES.length-1);gameOver()}}}
-function guestHit(p){if(p.dead||p.inv>0||G.over)return;let t=null,m=70*70;for(const b of G.eb){const D=(b.x-p.x)**2+(b.y-p.y)**2;if(D<m){m=D;t=b}}if(t)t.dead=1;
+/* 終わったときに出す通信の記録 */
+function netNote(){const m=NET?.ms;if(!G.on||!m?.length)return'';const a=Math.round(m.reduce((x,y)=>x+y,0)/m.length),b=Math.max(...m),c=NET.gaps;return JA()?`（通信 平均${a} ms・最大${b} ms${G.guest?`・途切れ${c}回`:''}）`:` (Ping avg ${a} ms, max ${b} ms${G.guest?`, ${c} gaps`:''})`}
+function guestHit(p){if(p.dead||p.inv>0||G.over||G.t-G.clearT<40)return;   // ボムなどで弾が消えた直後に届いた被弾は、行き違いなので数えない
+  let t=null,m=70*70;for(const b of G.eb){const D=(b.x-p.x)**2+(b.y-p.y)**2;if(D<m){m=D;t=b}}if(t)t.dead=1;
   as(p,die);for(const e of G.en)if(!e.dead&&(e.x-p.x)**2+(e.y-p.y)**2<(e.r*(e.s||1)+30)**2){hurt(e,20);break}}
 /* 爆発・音・文字・曲は「できごと」として送り、ゲスト側で同じものを出す */
 const ev=(...a)=>{if(G&&G.net&&!G.guest)G.evq.push(a.map(v=>typeof v==='number'?Math.round(v*100)/100:v))};
 const SHAKE={bomb:[16,.85],big:[16,0],dead:[18,.5]};
 function playEv([k,...a]){
-  if(k==='b')boom(a[0],a[1],Math.min(a[2],90),a[3],a[4]);else if(k==='s')say(a[0],a[1],trans(String(a[2])),a[3],a[4]);else if(k==='r')ring(...a);else if(k==='m')music(a[0]);
+  if(k==='c'){G.eb=[];G.bolts=[];G.beam=null;G.clearT=a[0];G.p.hold=Math.max(G.p.hold||0,12)}
+  else if(k==='k'){G.gone.add(a[0]);if(G.gone.size>300)G.gone.delete(G.gone.values().next().value);G.en=G.en.filter(e=>e.id!==a[0])}
+  else if(k==='b')boom(a[0],a[1],Math.min(a[2],90),a[3],a[4]);else if(k==='s')say(a[0],a[1],trans(String(a[2])),a[3],a[4]);else if(k==='r')ring(...a);else if(k==='m')music(a[0]);
   else if(k==='e'){se0(a[0]);const s=SHAKE[a[0]];if(s){shake=s[0];flash=Math.max(flash,CALM?s[1]*.3:s[1])}}}
 const SAID=['残機アップ','AIが敵を強くした','AIが手加減している','ハンデ','編隊撃破','全強化ずみ','ボム +1','AIの救援！ 残機とシールドを補給','次のボスを倒すと復活','復活！',...POW.map(o=>o.name)];
 const trans=s=>{for(const k of SAID)if(EN[k]){const[a,b]=JA()?[EN[k],k]:[k,EN[k]];if(s.includes(a))return s.replace(a,b)}return s};   // 2人の言語が違っても、自分の言語で出す
@@ -1013,6 +1019,7 @@ function fromGuest(a){if(!G||!G.net||a[0]!==G.run)return;const q=G.ps[1].rm,s=a[
 /* ホストから届いた世界を当てはめる。届く間隔のむらは、時計を合わせて「今どこにあるはずか」まで進めて吸収する */
 function fromHost(a){
   if(!G||!G.guest||a[0]!==G.run||state==='over')return;let i=1;const n=()=>a[i++],n3=()=>n()+n()*3e4+n()*9e8,T=n3();if(T<=G.T)return;G.T=T;
+  if(G.lt-G.got>12){G.p.hold=Math.max(G.p.hold||0,30);if(G.got&&NET)NET.gaps++}G.got=G.lt;   // 0.2秒以上途切れたら、急に現れた弾で即やられないよう少し無敵
   const d=T-G.lt;if(G.off===undefined||Math.abs(d-G.off)>30)G.off=d;else G.off+=(d-G.off)*.1;const k=clamp(G.lt+G.off-T,-3,12);
   const st=clamp(n(),0,STAGES.length-1);if(st!==G.stage){G.stage=st;G.scroll=0}G.loop=n();G.phase=PHASE[n()];G.pt=Math.round(n()+Math.max(0,k));G.prog=n()/1e4;G.score=n3();G.bonusPt=n3();G.kills=n3();G.combo=n();G.maxCombo=n();const aL=n()/100,av=n()/100;if(G.ai){G.ai.L=aL;G.ai.avg=av}G.over=n();
   for(const p of G.ps){const x=n()/10,y=n()/10,tilt=n()/100,vx=n()/100,vy=n()/100,was=p.dead;p.dead=n();p.out=n();p.inv=Math.max(n(),p.hold||0);p.sh=n();p.cur=n();p.life=n();p.bombs=n();p.mode=n()?'laser':'wide';const f=n();for(const o of POW)p.lv[o.id]=n();
@@ -1020,8 +1027,9 @@ function fromHost(a){
     if(p.rm)Object.assign(p.rm,{x:x+vx*k,y:y+vy*k,tilt,vx,vy,f,n:0});
     if(was&&!p.dead){if(p.rm){p.x=p.rm.x;p.y=p.rm.y}else{p.x=-60;p.y=H*.62;p.enter=1;drag.dx=drag.dy=0}}}
   G.eb=Array.from({length:n()},()=>{const x=n()/10,y=n()/10,vx=n()/500,vy=n()/500,c=n(),t=n(),b={vx,vy,c:BC[c&7],s:(c>>3&127)/20,t:t+Math.round(k)};if(c&1024){b.ax=n()/5000;b.ay=n()/5000}b.x=x+vx*k+(b.ax||0)*k*k/2;b.y=y+vy*k+(b.ay||0)*k*k/2;b.vx+=(b.ax||0)*k;b.vy+=(b.ay||0)*k;return b});
-  const old=new Map(G.en.map(e=>[e.id,e]));
-  G.en=Array.from({length:n()},()=>{const id=n(),e=old.get(id)||{id,flash:0};e.k=EK[n()];e.x=n()/10;e.y=n()/10;e.dx=n()/100;e.dy=n()/100;e.x+=e.dx*k;e.y+=e.dy*k;e.t=n()+Math.round(k);e.ph=n()/100;const f=n();e.red=f&1;e.go=f&2;e.m=n();e.w=n();e.vy=n()/100;e.s=n()/100||undefined;e.spin=n()/1e4;e.img=n();e.r=RAD[e.k];return e});
+  if(T<G.clearT){G.eb=[]}
+  G.eb=G.eb.filter(b=>!(b.c==='c'&&b.s>2&&b.t>62));const old=new Map(G.en.map(e=>[e.id,e]));
+  G.en=Array.from({length:n()},()=>{const id=n(),e=old.get(id)||{id,flash:0};e.k=EK[n()];e.x=n()/10;e.y=n()/10;e.dx=n()/100;e.dy=n()/100;e.x+=e.dx*k;e.y+=e.dy*k;e.t=n()+Math.round(k);e.ph=n()/100;const f=n();e.red=f&1;e.go=f&2;e.m=n();e.w=n();e.vy=n()/100;e.s=n()/100||undefined;e.spin=n()/1e4;e.img=n();e.r=RAD[e.k];return e}).filter(e=>!G.gone.has(e.id));
   G.it=Array.from({length:n()},()=>{const x=n()/10,y=n()/10,dx=n()/100,dy=n()/100;return{x:x+dx*k,y:y+dy*k,dx,dy,k:IK[n()],t:n()}});
   G.bolts=Array.from({length:n()},()=>({x:n()/10,t:n()+Math.round(k)}));
   if(n()){const b=G.boss||{flash:0,ph:0};b.x=n()/10;b.y=n()/10;b.dx=n()/100;b.dy=n()/100;b.x+=b.dx*k;b.y+=b.dy*k;b.t=n();b.hp=n()/3e4;b.max=1;b.on=n();b.s=n()/100;b.kind=BK[n()];b.att=n()?'charge':null;b.at=n();b.dead=n();b.noHat=n();b.pal=STAGES[G.stage].pal;G.boss=b}else G.boss=null;
@@ -1165,7 +1173,7 @@ let run=null;                                   // 直前のプレイ。id が�
 const placeText=(r,n)=>JA()?`世界 <b>${r.toLocaleString()}</b> 位 / ${n.toLocaleString()} 人`:`World rank <b>${r.toLocaleString()}</b> of ${n.toLocaleString()}`;
 async function netOpen(d,score){
   $('net').hidden=PORTAL||score<=0;if($('net').hidden)return;
-  if(G.two){run=null;$('netForm').hidden=$('netNote').hidden=true;$('netMsg').textContent=L('2人プレイの得点は、世界ランキングには登録されません');return}
+  if(G.two){run=null;$('netForm').hidden=$('netNote').hidden=true;$('netMsg').textContent=L('2人プレイの得点は、世界ランキングには登録されません')+netNote();return}
   const r=run={id:ticket?.id,why:ticket?.error,d,score,busy:0};ticket=null;$('netForm').hidden=$('netNote').hidden=false;$('netSend').disabled=false;$('netSend').textContent=L('ランキングに登録');
   $('wName').value=store.get('name','');$('wName').placeholder=L('名前（10文字まで）');$('wName').setAttribute('aria-label',L('名前（10文字まで）'));$('netMsg').textContent=L('順位を調べています…');
   const q=await getRanking(d,score);if(run!==r||r.busy)return;
@@ -1210,7 +1218,8 @@ $('wMe').onclick=()=>toRow($('wList').querySelector('.me'),'center');
 $('wTabs').onclick=e=>{const b=e.target.closest('button');if(b){se('sel');showWorld(b.dataset.d)}};
 $('wBack').onclick=closeWorld;
 for(const i of[1,2,3]){$('wOpen'+i).hidden=PORTAL;$('wOpen'+i).onclick=e=>{e.stopPropagation();openWorld(dkey)}}
-function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){setState('play')}else return;if(G.net)tell({k:'pause',on:on?1:0})}   // オンラインでは2人とも止まる
+function unpause(){if(G.net)for(const p of G.ps){p.inv=Math.max(p.inv,100);p.hold=100}setState('play')}   // オンラインでは再開の直後、2人とも少し無敵
+function pause(on){if(on&&state==='play'){setState('pause')}else if(!on&&state==='pause'){unpause()}else return;if(G.net)tell({k:'pause',on:on?1:0})}   // オンラインでは2人とも止まる
 function toSelect(){netClose();lockLandscape();if(state==='pause')aiSave();setState('select');audioOn();if(song!==SONGS.title)music('title');se('sel')}
 /* 言語の切り替え：HTMLの日本語を覚えておき、選んだ言語に置き換える */
 const fixed=[];{const w=document.createTreeWalker($('root'),NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode,k=n.data.trim();if(k in EN)fixed.push([n,k])}}
